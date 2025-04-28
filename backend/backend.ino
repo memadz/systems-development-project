@@ -13,8 +13,8 @@ WiFiClient wifiClient;
 PubSubClient mqttClient(wifiClient);
 
 // WiFi + MQTT
-const char* ssid = "SSID";
-const char* password = "PASSWORD";
+const char* ssid = "wessam (2)";
+const char* password = "123456789";
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
@@ -22,26 +22,41 @@ const int mqttPort = 1883;
 const long motionThreshold = 100; // cm
 const float alpha = 0.95; // smoothing factor
 int soundBaseline = 0;
-const int spikeThreshold = 7;
+const int spikeThreshold = 10;
 
 // Timing
 unsigned long lastSensorReadTime = 0;
-const unsigned long sensorInterval = 200; // Sensor read every 200ms
+const unsigned long sensorInterval = 500; // Sensor read every 500ms
 
 unsigned long lastBeepTime = 0;
-const unsigned long beepCooldown = 1000; // Cooldown between beeps
+const unsigned long beepInterval = 1000; // Beep every 1 second
 
 unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000; // Try reconnecting MQTT every 5s
 
+bool awaitingAcknowledgment = false;
 void reconnect() {
   if (!mqttClient.connected()) {
     Serial.println("Attempting MQTT reconnect...");
     if (mqttClient.connect("WioTerminalClient")) {
       Serial.println("MQTT connected!");
+      mqttClient.subscribe("home/acknowledge");
     } else {
       Serial.println("MQTT connection failed.");
     }
+  }
+}
+
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  Serial.print("Message arrived [");
+  Serial.print(topic);
+  Serial.println("] ");
+
+  if (strcmp(topic, "home/acknowledge") == 0) {
+    Serial.println("Acknowledge received, turning off LED and stopping beep");
+    digitalWrite(LED_PIN, LOW);
+    noTone(SPEAKER_PIN); // Stop the beep
+    awaitingAcknowledgment = false; // Ready to detect new motion or sound
   }
 }
 
@@ -56,17 +71,17 @@ void setup() {
     delay(500);
     Serial.print(".");
   }
-  Serial.println("\n WiFi connected!");
+  Serial.println("\nWiFi connected!");
   Serial.print("IP Address: ");
   Serial.println(WiFi.localIP());
 
   mqttClient.setServer(mqttServer, mqttPort);
+  mqttClient.setCallback(mqttCallback);
+  mqttClient.subscribe("home/acknowledge");
 }
 
 void loop() {
   unsigned long currentMillis = millis();
-  bool soundMuted = false;
-
 
   // Maintain MQTT connection
   if (!mqttClient.connected()) {
@@ -79,58 +94,58 @@ void loop() {
   }
 
   // Sensor read
-  if (currentMillis - lastSensorReadTime >= sensorInterval) {
-    lastSensorReadTime = currentMillis;
+  if (!awaitingAcknowledgment) {
+    if (currentMillis - lastSensorReadTime >= sensorInterval) {
+      lastSensorReadTime = currentMillis;
 
-    long distance = ultrasonic.MeasureInCentimeters();
-    int loudness = analogRead(LOUDNESS_PIN);
+      long distance = ultrasonic.MeasureInCentimeters();
+      int loudness = analogRead(LOUDNESS_PIN);
 
-    // Update sound baseline normally
-    soundBaseline = alpha * soundBaseline + (1 - alpha) * loudness;
-    int delta = loudness - soundBaseline;
+      soundBaseline = alpha * soundBaseline + (1 - alpha) * loudness;
+      int delta = loudness - soundBaseline;
 
-    bool motion = (distance > 0 && distance < motionThreshold);
+      bool motion = (distance > 0 && distance < motionThreshold);
+      bool sound = (delta > spikeThreshold);
 
-    //  Mute sound detection shortly after it beeps
-    if (currentMillis - lastBeepTime < beepCooldown) {
-      soundMuted = true;
-    } else {
-      soundMuted = false;
-    }
+      Serial.print("Distance: ");
+      Serial.print(distance);
+      Serial.print(" cm | Loudness: ");
+      Serial.print(loudness);
+      Serial.print(" | Baseline: ");
+      Serial.print(soundBaseline);
+      Serial.print(" | ΔSound: ");
+      Serial.print(delta);
 
-    bool sound = (!soundMuted && (delta > spikeThreshold)); // only allow if not muted
+      if (motion || sound) {
+        Serial.print(" | Triggered by: ");
+        if (motion && sound) Serial.println("MOTION + SOUND");
+        else if (motion) Serial.println("MOTION");
+        else Serial.println("SOUND");
 
-    Serial.print("Distance: ");
-    Serial.print(distance);
-    Serial.print(" cm | Loudness: ");
-    Serial.print(loudness);
-    Serial.print(" | Baseline: ");
-    Serial.print(soundBaseline);
-    Serial.print(" | ΔSound: ");
-    Serial.print(delta);
+        // Turn on LED and send alert
+        digitalWrite(LED_PIN, HIGH);
+        
+        if (!awaitingAcknowledgment) {
+          awaitingAcknowledgment = true;
+          tone(SPEAKER_PIN, 1000, 300); // Initial beep
+        }
 
-    if (motion || sound) {
-      Serial.print(" | Triggered by: ");
-      if (motion && sound) Serial.println("MOTION + SOUND");
-      else if (motion) Serial.println("MOTION");
-      else Serial.println("SOUND");
-
-      digitalWrite(LED_PIN, HIGH);
-
-      if (currentMillis - lastBeepTime >= beepCooldown) {
-        tone(SPEAKER_PIN, 1000, 300);
-        lastBeepTime = currentMillis;
-
+        // Send alert message
         StaticJsonDocument<100> doc;
         doc["type"] = motion && sound ? "motion+sound" : (motion ? "motion" : "sound");
         char buffer[128];
         serializeJson(doc, buffer);
         mqttClient.publish("home/alerts", buffer);
         Serial.println("Alert sent!");
+      } else {
+        Serial.println(" | No intrusion");
       }
-    } else {
-      digitalWrite(LED_PIN, LOW);
-      Serial.println(" | No intrusion");
     }
+  }
+
+  // If awaiting acknowledgment, beep every second
+  if (awaitingAcknowledgment && (currentMillis - lastBeepTime >= beepInterval)) {
+    tone(SPEAKER_PIN, 1000, 300); // Beep every second
+    lastBeepTime = currentMillis;
   }
 }

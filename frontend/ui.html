@@ -9,9 +9,6 @@
   <style>
     body { font-family: sans-serif; padding: 2rem; }
     .alert { color: red; font-weight: bold; }
-    .input-group { margin-bottom: 1rem; }
-    label { display: block; margin-bottom: 0.3rem; }
-    input { padding: 0.5rem; width: 100px; }
   </style>
 </head>
 <body>
@@ -19,6 +16,9 @@
     <h1>Home Monitoring System</h1>
 
     <h2>Alerts:</h2>
+
+    <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
+
     <ul>
       <li v-for="(alert, index) in alerts" :key="index" class="alert">
         [{{ alert.timestamp }}] - {{ alert.type.toUpperCase() }} DETECTED
@@ -32,13 +32,19 @@
     createApp({
       data() {
         return {
-          motionThreshold: 90,
-          soundThreshold: 70,
           alerts: [],
           client: null
         };
       },
       methods: {
+        acknowledgeAlert() {
+          if (this.client && this.client.connected) {
+            this.client.publish('home/acknowledge', 'ack');
+            console.log('Acknowledge sent');
+          } else {
+            console.warn('MQTT not connected.');
+          }
+        },
         connectMQTT() {
           this.client = mqtt.connect('wss://test.mosquitto.org:8081');
 
@@ -58,18 +64,6 @@
               }
             }
           });
-        },
-        sendThresholds() {
-          if (this.client && this.client.connected) {
-            const payload = JSON.stringify({
-              motion: this.motionThreshold,
-              sound: this.soundThreshold
-            });
-            this.client.publish('home/config/sensitivity', payload);
-            console.log('Thresholds sent:', payload);
-          } else {
-            console.warn('MQTT not connected.');
-          }
         }
       },
       mounted() {
