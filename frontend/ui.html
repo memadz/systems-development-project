@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Monitoring UI</title>
+  <script src="https://unpkg.com/vue@3"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 2rem; }
+    .alert { color: red; font-weight: bold; }
+    .input-group { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.3rem; }
+    input { padding: 0.5rem; width: 100px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>Home Monitoring System</h1>
+
+    <h2>Alerts:</h2>
+    <ul>
+      <li v-for="(alert, index) in alerts" :key="index" class="alert">
+        [{{ alert.timestamp }}] - {{ alert.type.toUpperCase() }} DETECTED
+      </li>
+    </ul>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          motionThreshold: 90,
+          soundThreshold: 70,
+          alerts: [],
+          client: null
+        };
+      },
+      methods: {
+        connectMQTT() {
+          this.client = mqtt.connect('wss://test.mosquitto.org:8081');
+
+          this.client.on('connect', () => {
+            console.log('Connected to MQTT broker');
+            this.client.subscribe('home/alerts');
+          });
+
+          this.client.on('message', (topic, message) => {
+            if (topic === 'home/alerts') {
+              try {
+                const alert = JSON.parse(message.toString());
+                alert.timestamp = new Date().toLocaleTimeString();
+                this.alerts.unshift(alert);
+              } catch (e) {
+                console.error('Invalid alert message:', e);
+              }
+            }
+          });
+        },
+        sendThresholds() {
+          if (this.client && this.client.connected) {
+            const payload = JSON.stringify({
+              motion: this.motionThreshold,
+              sound: this.soundThreshold
+            });
+            this.client.publish('home/config/sensitivity', payload);
+            console.log('Thresholds sent:', payload);
+          } else {
+            console.warn('MQTT not connected.');
+          }
+        }
+      },
+      mounted() {
+        this.connectMQTT();
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
