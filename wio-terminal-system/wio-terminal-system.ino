@@ -147,7 +147,6 @@ void loop() {
       if (motion && sound) tft.println("ALERT: Motion+Sound");
       else if (motion) tft.println("ALERT: Motion");
       else if (sound) tft.println("ALERT: Sound");
-      else tft.println("Status: Normal");
 
       Serial.print("Distance: ");
       Serial.print(distance);
