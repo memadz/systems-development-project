@@ -2,19 +2,21 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <Ultrasonic.h>
+#include <TFT_eSPI.h> 
 
 #define LED_PIN 4
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
 #define ULTRASONIC_PIN 2
 
+TFT_eSPI tft;
 Ultrasonic ultrasonic(ULTRASONIC_PIN);
 WiFiClient wifiClient;
 PubSubClient mqttClient(wifiClient);
 
 // WiFi + MQTT
-const char* ssid = "23's iPhone";
-const char* password = "987654321";
+const char* ssid = "TP-Link_D9F0";
+const char* password = "11215479"; 
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
@@ -84,6 +86,16 @@ void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
   pinMode(SPEAKER_PIN, OUTPUT);
+
+  //Display on the Terminal screen
+  tft.begin();
+  tft.setRotation(3); 
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextColor(TFT_WHITE);
+  tft.setTextSize(2);
+  tft.setCursor(0, 0);
+  tft.println("Initializing...");
+
 
   WiFi.begin(ssid, password);
   Serial.print("Connecting to WiFi...");
