@@ -15,8 +15,14 @@
   <div id="app">
     <h1>Home Monitoring System</h1>
 
-    <h2>Alerts:</h2>
+    <!-- Monitoring Control -->
+    <h2>Monitoring Control</h2>
+    <p>Status: <strong>{{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}</strong></p>
+    <button @click="toggleMonitoring">
+      {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
+    </button>
 
+    <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
 
     <ul>
@@ -33,7 +39,8 @@
       data() {
         return {
           alerts: [],
-          client: null
+          client: null,
+          monitoringEnabled: false
         };
       },
       methods: {
@@ -64,6 +71,15 @@
               }
             }
           });
+        },
+        toggleMonitoring() {
+          this.monitoringEnabled = !this.monitoringEnabled;
+          if (this.client && this.client.connected) {
+            this.client.publish('home/monitoring', this.monitoringEnabled ? 'enable' : 'disable');
+            console.log(`Monitoring ${this.monitoringEnabled ? 'enabled' : 'disabled'}`);
+          } else {
+            console.warn('MQTT not connected.');
+          }
         }
       },
       mounted() {
