@@ -139,14 +139,6 @@ void loop() {
 
       bool motion = (distance > 0 && distance < motionThreshold);
       bool sound = (delta > spikeThreshold);
-      
-      tft.fillScreen(TFT_BLACK); 
-      tft.setCursor(0, 0);
-      tft.printf("Dist: %ld cm\n", distance);
-      tft.printf("Loud: %d\n", loudness);
-      if (motion && sound) tft.println("ALERT: Motion+Sound");
-      else if (motion) tft.println("ALERT: Motion");
-      else if (sound) tft.println("ALERT: Sound");
 
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
