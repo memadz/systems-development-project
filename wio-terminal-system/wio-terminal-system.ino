@@ -13,8 +13,8 @@ WiFiClient wifiClient;
 PubSubClient mqttClient(wifiClient);
 
 // WiFi + MQTT
-const char* ssid = "wessam (2)";
-const char* password = "123456789";
+const char* ssid = "23's iPhone";
+const char* password = "987654321";
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
@@ -34,13 +34,17 @@ const unsigned long beepInterval = 1000; // Beep every 1 second
 unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000; // Try reconnecting MQTT every 5s
 
+// Flags
 bool awaitingAcknowledgment = false;
+bool monitoringEnabled = true; // DEFAULT: system starts as enabled
+
 void reconnect() {
   if (!mqttClient.connected()) {
     Serial.println("Attempting MQTT reconnect...");
     if (mqttClient.connect("WioTerminalClient")) {
       Serial.println("MQTT connected!");
       mqttClient.subscribe("home/acknowledge");
+      mqttClient.subscribe("home/monitoring");
     } else {
       Serial.println("MQTT connection failed.");
     }
@@ -48,15 +52,31 @@ void reconnect() {
 }
 
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  payload[length] = '\0'; // Ensure the message is null-terminated
+  String message = String((char*)payload);
+
   Serial.print("Message arrived [");
   Serial.print(topic);
-  Serial.println("] ");
+  Serial.print("]: ");
+  Serial.println(message);
 
   if (strcmp(topic, "home/acknowledge") == 0) {
     Serial.println("Acknowledge received, turning off LED and stopping beep");
     digitalWrite(LED_PIN, LOW);
-    noTone(SPEAKER_PIN); // Stop the beep
-    awaitingAcknowledgment = false; // Ready to detect new motion or sound
+    noTone(SPEAKER_PIN);
+    awaitingAcknowledgment = false;
+  } else if (strcmp(topic, "home/monitoring") == 0) {
+    if (message == "enable") {
+      monitoringEnabled = true;
+      Serial.println("Monitoring ENABLED");
+    } else if (message == "disable") {
+      monitoringEnabled = false;
+      Serial.println("Monitoring DISABLED");
+      // Also turn off any active alerts
+      digitalWrite(LED_PIN, LOW);
+      noTone(SPEAKER_PIN);
+      awaitingAcknowledgment = false;
+    }
   }
 }
 
@@ -78,6 +98,7 @@ void setup() {
   mqttClient.setServer(mqttServer, mqttPort);
   mqttClient.setCallback(mqttCallback);
   mqttClient.subscribe("home/acknowledge");
+  mqttClient.subscribe("home/monitoring");
 }
 
 void loop() {
@@ -93,8 +114,8 @@ void loop() {
     mqttClient.loop();
   }
 
-  // Sensor read
-  if (!awaitingAcknowledgment) {
+  // Only proceed if monitoring is enabled
+  if (monitoringEnabled && !awaitingAcknowledgment) {
     if (currentMillis - lastSensorReadTime >= sensorInterval) {
       lastSensorReadTime = currentMillis;
 
@@ -124,7 +145,7 @@ void loop() {
 
         // Turn on LED and send alert
         digitalWrite(LED_PIN, HIGH);
-        
+
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
           tone(SPEAKER_PIN, 1000, 300); // Initial beep
