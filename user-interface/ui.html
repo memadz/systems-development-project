@@ -28,6 +28,10 @@
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
+    <!-- Email Input -->
+    <h2>Contact Email</h2>
+    <input type="email" v-model="email" placeholder="Enter your email" />
+    <p>Your email: {{ email }}</p>
 
     <!-- Real-time intrusion popup -->
     <div v-if="currentIntrusion" class="intrusion-popup">
@@ -54,7 +58,8 @@
           alerts: [],
           client: null,
           monitoringEnabled: false,
-          currentIntrusion: null 
+          currentIntrusion: null ,
+          email: ''
         };
       },
       methods: {
