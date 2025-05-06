@@ -33,7 +33,7 @@ Libraries Required
 - ArduinoJson (for MQTT config parsing)
 - PubSubClient (for MQTT communication)
 - Seeed Arduino rpcUnified for networking
-- TFT_eSPI For using the TFT display (Wio terminal screen). (Requires uncommenting `#include <User_Setups/Setup500_Seeed_Wio_Terminal.h>` in Arduino/libraries/Seeed_Arduino_LCD/User_Setup_Select.h
+- TFT_eSPI For using the TFT display (Wio terminal screen). (Requires uncommenting `#include <User_Setups/Setup500_Seeed_Wio_Terminal.h>` in Arduino/libraries/Seeed_Arduino_LCD/User_Setup_Select.h)
 
 ## Usage
 This system makes you set a simple alarm before you leave a place that you want to monitor. As soon as the system detects unexpected sound or motion in the closed space, the speaker of the system should make sound and the lights start blinking. In addition to that, the system sends signal and the user can recieve the alert on its webapp within 2 seconds of detection.
