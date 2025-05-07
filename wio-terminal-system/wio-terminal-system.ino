@@ -3,6 +3,7 @@
 #include <ArduinoJson.h>
 #include <Ultrasonic.h>
 #include <TFT_eSPI.h> 
+#include<string>
 
 #define LED_PIN 4
 #define SPEAKER_PIN 6
@@ -74,6 +75,8 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     } else if (message == "disable") {
       monitoringEnabled = false;
       Serial.println("Monitoring DISABLED");
+
+
       // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
       noTone(SPEAKER_PIN);
@@ -142,12 +145,24 @@ void loop() {
 
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
+      std::string monitoring = "Enabled";
+      if (motion || sound){
+       monitoring="On Hold";
+      }
+      tft.printf("Monitoring: %s\n",monitoring.c_str());
       tft.printf("Dist: %ld cm\n", distance);
       tft.printf("Loud: %d\n", loudness);
-      if (motion && sound) tft.println("ALERT: Motion+Sound");
-      else if (motion) tft.println("ALERT: Motion");
-      else if (sound) tft.println("ALERT: Sound");
-
+      
+      if (motion && sound){
+       tft.println("ALERT: Motion+Sound");
+      }
+      else if (motion){
+       tft.println("ALERT: Motion");
+      }
+      else if (sound){
+       tft.println("ALERT: Sound");
+      }
+  
       Serial.print("Distance: ");
       Serial.print(distance);
       Serial.print(" cm | Loudness: ");
@@ -184,9 +199,11 @@ void loop() {
     }
   }
 
+
   // If awaiting acknowledgment, beep every second
   if (awaitingAcknowledgment && (currentMillis - lastBeepTime >= beepInterval)) {
     tone(SPEAKER_PIN, 1000, 300); // Beep every second
     lastBeepTime = currentMillis;
   }
 }
+
