@@ -75,7 +75,9 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     } else if (message == "disable") {
       monitoringEnabled = false;
       Serial.println("Monitoring DISABLED");
-
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("Monitoring: Disabled");
 
       // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
