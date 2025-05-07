@@ -107,6 +107,11 @@ void setup() {
     tft.print(".");
   }
   Serial.println("\nWiFi connected!");
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.printf("WiFi connected (%s)",WiFi.SSID().c_str());
+  delay(2000);
+  tft.fillScreen(TFT_BLACK);
   Serial.print("IP Address: ");
   Serial.println(WiFi.localIP());
 
