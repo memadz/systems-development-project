@@ -7,9 +7,16 @@
   <script src="https://unpkg.com/vue@3"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
+    
     body { font-family: sans-serif; padding: 2rem; }
-    .alert { color: red; font-weight: bold; }
-  </style>
+    .alert { color: red; font-weight: bold; } /* Style for each alert in the list */
+  
+    /* Prominent red alert popup style */
+    .intrusion-popup {background-color: red;color: white;padding: 1.5rem;font-size: 1.5rem;font-weight: bold;border: 3px solid darkred;margin-bottom: 1rem;text-align: center;
+      animation: flash 1s infinite;} /* flashing effect */
+  
+      @keyframes flash {0%   { opacity: 1; }50%  { opacity: 0.4; }100% { opacity: 1; }}  /* Flash animation for the popup */
+  </style> 
 </head>
 <body>
   <div id="app">
@@ -22,9 +29,15 @@
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
 
+    <!-- Real-time intrusion popup -->
+    <div v-if="currentIntrusion" class="intrusion-popup">
+       INTRUSION DETECTED at {{ currentIntrusion.timestamp }} 
+    </div>
+
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
 
+    <!-- List of all alert messages received -->
     <ul>
       <li v-for="(alert, index) in alerts" :key="index" class="alert">
         [{{ alert.timestamp }}] - {{ alert.type.toUpperCase() }} DETECTED
@@ -40,7 +53,8 @@
         return {
           alerts: [],
           client: null,
-          monitoringEnabled: false
+          monitoringEnabled: false,
+          currentIntrusion: null 
         };
       },
       methods: {
@@ -51,21 +65,26 @@
           } else {
             console.warn('MQTT not connected.');
           }
+          this.currentIntrusion = null; // Hide the pop up alert with acknowledgment
         },
         connectMQTT() {
           this.client = mqtt.connect('wss://test.mosquitto.org:8081');
-
+          // On successful connection
           this.client.on('connect', () => {
             console.log('Connected to MQTT broker');
             this.client.subscribe('home/alerts');
           });
-
+          // Handle incoming MQTT messages
           this.client.on('message', (topic, message) => {
             if (topic === 'home/alerts') {
               try {
                 const alert = JSON.parse(message.toString());
                 alert.timestamp = new Date().toLocaleTimeString();
-                this.alerts.unshift(alert);
+                this.alerts.unshift(alert); // Add the alert to the top of the list
+                // If the alert is an intrusion, show popup
+                if ((alert.type === 'motion' || alert.type === 'sound' || alert.type === 'motion+sound')) {
+                  this.currentIntrusion = alert;
+                }
               } catch (e) {
                 console.error('Invalid alert message:', e);
               }
