@@ -4,8 +4,7 @@
 #include <Ultrasonic.h>
 #include <TFT_eSPI.h> 
 
-#define LED_PIN 1
-#define STATUS_LED_PIN 4
+#define LED_PIN 4
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
 #define ULTRASONIC_PIN 2
@@ -72,13 +71,11 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     if (message == "enable") {
       monitoringEnabled = true;
       Serial.println("Monitoring ENABLED");
-      digitalWrite(STATUS_LED_PIN, HIGH);
     } else if (message == "disable") {
       monitoringEnabled = false;
       Serial.println("Monitoring DISABLED");
       // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
-      digitalWrite(STATUS_LED_PIN, LOW);
       noTone(SPEAKER_PIN);
       awaitingAcknowledgment = false;
     }
@@ -89,8 +86,6 @@ void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
   pinMode(SPEAKER_PIN, OUTPUT);
-  pinMode(STATUS_LED_PIN, OUTPUT);
-  digitalWrite(STATUS_LED_PIN, HIGH);
 
   //Display on the Terminal screen
   tft.begin();
