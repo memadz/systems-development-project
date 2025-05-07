@@ -3,12 +3,15 @@
 #include <ArduinoJson.h>
 #include <Ultrasonic.h>
 #include <TFT_eSPI.h> 
+#include <Adafruit_NeoPixel.h>
 
 #define LED_PIN 4
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
 #define ULTRASONIC_PIN 2
+#define NUM_PIXELS 1
 
+Adafruit_NeoPixel rgb_led(NUM_PIXELS, LED_PIN, NEO_GRB + NEO_KHZ800);
 TFT_eSPI tft;
 Ultrasonic ultrasonic(ULTRASONIC_PIN);
 WiFiClient wifiClient;
@@ -40,6 +43,11 @@ const unsigned long reconnectInterval = 5000; // Try reconnecting MQTT every 5s
 bool awaitingAcknowledgment = false;
 bool monitoringEnabled = true; // DEFAULT: system starts as enabled
 
+void setLEDColor(uint8_t r, uint8_t g, uint8_t b) {
+  rgb_led.setPixelColor(0, rgb_led.Color(r, g, b));
+  rgb_led.show();
+}
+
 void reconnect() {
   if (!mqttClient.connected()) {
     Serial.println("Attempting MQTT reconnect...");
@@ -64,7 +72,7 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 
   if (strcmp(topic, "home/acknowledge") == 0) {
     Serial.println("Acknowledge received, turning off LED and stopping beep");
-    digitalWrite(LED_PIN, LOW);
+    setLEDColor(0, 0, 0);
     noTone(SPEAKER_PIN);
     awaitingAcknowledgment = false;
   } else if (strcmp(topic, "home/monitoring") == 0) {
@@ -75,7 +83,7 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       monitoringEnabled = false;
       Serial.println("Monitoring DISABLED");
       // Also turn off any active alerts
-      digitalWrite(LED_PIN, LOW);
+      setLEDColor(0, 0, 0);
       noTone(SPEAKER_PIN);
       awaitingAcknowledgment = false;
     }
@@ -84,7 +92,8 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(LED_PIN, OUTPUT);
+  rgb_led.begin();
+  rgb_led.show();
   pinMode(SPEAKER_PIN, OUTPUT);
 
   //Display on the Terminal screen
@@ -164,7 +173,7 @@ void loop() {
         else Serial.println("SOUND");
 
         // Turn on LED and send alert
-        digitalWrite(LED_PIN, HIGH);
+        setLEDColor(255, 0, 0);
 
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
