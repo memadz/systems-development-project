@@ -4,8 +4,8 @@
 #include <Ultrasonic.h>
 #include <TFT_eSPI.h> 
 
-#define LED_PIN 4
-#define STATUS_LED_PIN 1
+#define LED_PIN 1
+#define STATUS_LED_PIN 4
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
 #define ULTRASONIC_PIN 2
