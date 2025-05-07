@@ -33,6 +33,12 @@
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
     <button @click="saveEmail">Save Email</button>
     <p>Saved email: {{ email }}</p>
+    <!--Email Enable/Disable-->
+    <h2>Email Alert Settings</h2>
+    <label>
+      <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
+      Enable Email Alerts
+    </label>
     <!-- Alerts -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
