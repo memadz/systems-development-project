@@ -28,12 +28,12 @@
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
-
-    <!-- Real-time intrusion popup -->
-    <div v-if="currentIntrusion" class="intrusion-popup">
-       INTRUSION DETECTED at {{ currentIntrusion.timestamp }} 
-    </div>
-
+    <!-- Email Input -->
+    <h2>Contact Email</h2>
+    <input type="email" v-model="emailInput" placeholder="Enter your email" />
+    <button @click="saveEmail">Save Email</button>
+    <p>Saved email: {{ email }}</p>
+    <!-- Alerts -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
 
@@ -54,10 +54,17 @@
           alerts: [],
           client: null,
           monitoringEnabled: false,
-          currentIntrusion: null 
+          currentIntrusion: null ,
+          email: '',
+          emailInput: ''
         };
       },
       methods: {
+        saveEmail() {
+          this.email = this.emailInput;
+          localStorage.setItem('email', this.email);
+          console.log('Email saved:', this.email);
+        },
         acknowledgeAlert() {
           if (this.client && this.client.connected) {
             this.client.publish('home/acknowledge', 'ack');
@@ -103,6 +110,11 @@
       },
       mounted() {
         this.connectMQTT();
+        const savedEmail = localStorage.getItem('email');
+        if (savedEmail) {
+          this.email = savedEmail;
+          this.emailInput = savedEmail;
+        }
       }
     }).mount('#app');
   </script>
