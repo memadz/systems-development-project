@@ -58,6 +58,16 @@
       text-align: center;
       animation: flash 1s infinite;
     }
+
+    .status-enabled {
+      color: #00ff15;
+      font-weight: bold;
+    }
+
+    .status-disabled {
+      color: #e74c3c;
+      font-weight: bold;
+    }
   
     @keyframes flash {
       0%   { opacity: 1; }
@@ -72,7 +82,11 @@
 
     <!-- Monitoring Control -->
     <h2>Monitoring Control</h2>
-    <p style="color: #ff790b;">Status: <strong style="color: #ff0000;">{{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}</strong></p>
+    <p style="color: #ff790b;">
+      Status: <strong :class="monitoringEnabled ? 'status-enabled' : 'status-disabled'">
+        {{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}
+      </strong>
+    </p>
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
