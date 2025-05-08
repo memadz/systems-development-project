@@ -33,6 +33,12 @@
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
     <button @click="saveEmail">Save Email</button>
     <p>Saved email: {{ email }}</p>
+    <!--Email Enable/Disable-->
+    <h2>Email Alert Settings</h2>
+    <label>
+      <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
+      Enable Email Alerts
+    </label>
     <!-- Alerts -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
@@ -56,7 +62,8 @@
           monitoringEnabled: false,
           currentIntrusion: null ,
           email: '',
-          emailInput: ''
+          emailInput: '',
+          emailAlertsEnabled: true,
         };
       },
       methods: {
@@ -64,6 +71,10 @@
           this.email = this.emailInput;
           localStorage.setItem('email', this.email);
           console.log('Email saved:', this.email);
+        },
+        saveEmailAlertSetting() {
+          localStorage.setItem('emailAlertsEnabled', this.emailAlertsEnabled);
+          console.log('Email alert setting saved:', this.emailAlertsEnabled);
         },
         acknowledgeAlert() {
           if (this.client && this.client.connected) {
@@ -94,7 +105,8 @@
                 }
               
                 // Send email using the saved email address
-                if (this.email) {
+                if (this.email && this.emailAlertsEnabled) {
+                  console.log('Sending email alert to:', this.email);
                   fetch('http://localhost:3000/send-alert', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -131,6 +143,10 @@
         if (savedEmail) {
           this.email = savedEmail;
           this.emailInput = savedEmail;
+        }
+        const savedEmailAlertsEnabled = localStorage.getItem('emailAlertsEnabled');
+        if (savedEmailAlertsEnabled !== null) {
+          this.emailAlertsEnabled = savedEmailAlertsEnabled === 'true';
         }
       }
     }).mount('#app');
