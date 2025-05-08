@@ -95,7 +95,7 @@
               
                 // Send email using the saved email address
                 if (this.email) {
-                  fetch('https://email-server-ms4w.onrender.com/send-alert', {
+                  fetch('http://localhost:3000/send-alert', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({

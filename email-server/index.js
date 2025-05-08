@@ -1,6 +1,9 @@
 const express = require('express');
 const nodemailer = require('nodemailer');
 const cors = require('cors');
+const dotenv = require('dotenv');
+dotenv.config();
+
 
 const app = express();
 app.use(cors());
@@ -28,6 +31,10 @@ app.post('/send-alert', (req, res) => {
     if (err) return res.status(500).send(err.toString());
     res.send('Email sent: ' + info.response);
   });
+});
+
+app.get('/', (req, res) => {
+  res.send('Email server is running!');
 });
 
 const PORT = process.env.PORT || 3000;

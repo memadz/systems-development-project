@@ -15,8 +15,8 @@ WiFiClient wifiClient;
 PubSubClient mqttClient(wifiClient);
 
 // WiFi + MQTT
-const char* ssid = "TP-Link_D9F0";
-const char* password = "11215479"; 
+const char* ssid = "wessam (2)";
+const char* password = "123456789"; 
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
