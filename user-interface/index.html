@@ -28,7 +28,7 @@
     }
     button {
       background-color: #3498db;
-      color: white;
+      color: #ffffff;
       padding: 0.6rem 1rem;
       margin-top: 0.5rem;
       border: none;
@@ -49,11 +49,11 @@
     /* Prominent red alert popup style */
     .intrusion-popup {
       background-color: #e74c3c;
-      color: white;
+      color: #ffffff;
       padding: 1.5rem;
       font-size: 1.5rem;
       font-weight: bold;
-      border: 3px solid darkred;
+      border: 3px solid #8b0000;
       margin-bottom: 1rem;
       text-align: center;
       animation: flash 1s infinite;
@@ -81,6 +81,12 @@
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
     <button @click="saveEmail">Save Email</button>
     <p>Saved email: {{ email }}</p>
+        <!--Email Enable/Disable-->
+    <h2>Email Alert Settings</h2>
+    <label>
+      <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
+      Enable Email Alerts
+    </label>
     <!-- Alerts -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
@@ -104,7 +110,8 @@
           monitoringEnabled: false,
           currentIntrusion: null ,
           email: '',
-          emailInput: ''
+          emailInput: '',
+          emailAlertsEnabled: true,
         };
       },
       methods: {
@@ -112,6 +119,10 @@
           this.email = this.emailInput;
           localStorage.setItem('email', this.email);
           console.log('Email saved:', this.email);
+        },
+        saveEmailAlertSetting() {
+          localStorage.setItem('emailAlertsEnabled', this.emailAlertsEnabled);
+          console.log('Email alert setting saved:', this.emailAlertsEnabled);
         },
         acknowledgeAlert() {
           if (this.client && this.client.connected) {
@@ -140,6 +151,24 @@
                 if ((alert.type === 'motion' || alert.type === 'sound' || alert.type === 'motion+sound')) {
                   this.currentIntrusion = alert;
                 }
+              
+              // Send email using the saved email address
+                if (this.email && this.emailAlertsEnabled) {
+                  console.log('Sending email alert to:', this.email);
+                  fetch('http://localhost:3000/send-alert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      to: this.email,
+                      subject: `Home Alert: ${alert.type.toUpperCase()}`,
+                      text: `An alert of type "${alert.type}" was detected at ${alert.timestamp}.`
+                    })
+                  })
+                  .then(res => res.text())
+                  .then(data => console.log('Email sent:', data))
+                  .catch(err => console.error('Email error:', err));
+                }
+
               } catch (e) {
                 console.error('Invalid alert message:', e);
               }
@@ -162,6 +191,10 @@
         if (savedEmail) {
           this.email = savedEmail;
           this.emailInput = savedEmail;
+        }
+        const savedEmailAlertsEnabled = localStorage.getItem('emailAlertsEnabled');
+        if (savedEmailAlertsEnabled !== null) {
+          this.emailAlertsEnabled = savedEmailAlertsEnabled === 'true';
         }
       }
     }).mount('#app');
