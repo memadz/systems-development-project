@@ -92,6 +92,23 @@
                 if ((alert.type === 'motion' || alert.type === 'sound' || alert.type === 'motion+sound')) {
                   this.currentIntrusion = alert;
                 }
+              
+                // Send email using the saved email address
+                if (this.email) {
+                  fetch('http://localhost:3000/send-alert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      to: this.email,
+                      subject: `Home Alert: ${alert.type.toUpperCase()}`,
+                      text: `An alert of type "${alert.type}" was detected at ${alert.timestamp}.`
+                    })
+                  })
+                  .then(res => res.text())
+                  .then(data => console.log('Email sent:', data))
+                  .catch(err => console.error('Email error:', err));
+                }
+              
               } catch (e) {
                 console.error('Invalid alert message:', e);
               }
