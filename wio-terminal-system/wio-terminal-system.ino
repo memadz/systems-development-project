@@ -16,8 +16,8 @@ WiFiClient wifiClient;
 PubSubClient mqttClient(wifiClient);
 
 // WiFi + MQTT
-const char* ssid = "TP-Link_D9F0";
-const char* password = "11215479"; 
+const char* ssid = "Emad's iPhone";
+const char* password = "Emad1234"; 
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
@@ -147,7 +147,7 @@ void loop() {
 
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
-      std::string monitoring = "Enabled";
+      std::string monitoringLabel = "Enabled"; //Flag for monitoring status
       if (motion || sound){
        monitoring="On Hold";
       }
