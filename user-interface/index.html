@@ -72,7 +72,7 @@
 
     <!-- Monitoring Control -->
     <h2>Monitoring Control</h2>
-    <p>Status: <strong>{{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}</strong></p>
+    <p style="color: #ff790b;">Status: <strong style="color: #ff0000;">{{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}</strong></p>
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
@@ -80,10 +80,10 @@
     <h2>Contact Email</h2>
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
     <button @click="saveEmail">Save Email</button>
-    <p>Saved email: {{ email }}</p>
+    <p style="color: #00ffc3;">Saved email: {{ email }}</p>
         <!--Email Enable/Disable-->
     <h2>Email Alert Settings</h2>
-    <label>
+    <label style="color: #fffb00;">
       <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
       Enable Email Alerts
     </label>
