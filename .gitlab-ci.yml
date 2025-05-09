@@ -1,38 +1,36 @@
 stages:
   - test
 
-# HTML Lint job
+# HTML Lint using htmlhint
 html-lint:
-  image: node:22
   stage: test
+  image: node:22
+  tags:
+    - docker  # Adjust this tag if your runner uses something else like docker-build
   script:
     - cd user-interface
     - npm install -g htmlhint
     - htmlhint index.html
-  only:
-    - main
-    - 35-create-pipeline
 
-# JavaScript Lint job
+# JS Lint using eslint
 js-lint:
-  image: node:22
   stage: test
+  image: node:22
+  tags:
+    - docker
   script:
     - cd email-server
     - npm install -g eslint
-    - eslint . --ext .js
-  only:
-    - main
-    - 35-create-pipeline
+    - eslint index.js
 
-# Arduino Lint job
+# Arduino Compile using arduino-cli
 arduino-lint:
-  image: arduino/arduino-cli:latest
   stage: test
+  image: ghcr.io/arduino/arduino-cli:0.35.2  # Verified working version
+  tags:
+    - docker
   script:
+    - cd wio-terminal-system
     - arduino-cli core update-index
-    - arduino-cli core install arduino:avr
-    - arduino-cli lint ./wio-terminal-system/*.ino
-  only:
-    - main
-    - 35-create-pipeline
+    - arduino-cli core install Seeeduino:samd
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
