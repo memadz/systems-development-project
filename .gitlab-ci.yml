@@ -4,27 +4,27 @@ stages:
 # HTML Lint using htmlhint
 html-lint:
   stage: test
-  image: node:18
+  image: node:18  # Ensure npm is available
   script:
-    - cd user-interface  # Navigate to the user-interface folder
-    - npm install -g htmlhint
+    - cd user-interface
+    - npm install -g htmlhint  # Ensure htmlhint is installed
     - htmlhint index.html
 
-# JS Lint using eslint (if applicable)
+# JS Lint using eslint
 js-lint:
   stage: test
-  image: node:18
+  image: node:18  # Ensure npm and eslint are available
   script:
-    - cd email-server  # Navigate to the email-server folder
-    - npm install -g eslint
+    - cd email-server
+    - npm install -g eslint  # Ensure eslint is installed
     - eslint index.js
 
 # Arduino Lint using arduino-cli
 arduino-lint:
   stage: test
-  image: arduino/arduino-cli
+  image: arduino/arduino-cli:latest  # Ensure arduino-cli is available
   script:
-    - cd wio-terminal-system  # Navigate to the wio-terminal-system folder
-    - arduino-cli core update-index
-    - arduino-cli core install Seeeduino:samd
+    - cd wio-terminal-system
+    - arduino-cli core update-index  # Update core index
+    - arduino-cli core install Seeeduino:samd  # Install necessary core
     - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
