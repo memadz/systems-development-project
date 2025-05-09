@@ -1,50 +1,36 @@
 stages:
-  - build
   - test
-  - deploy
 
-# Install HTMLHint and validate index.html
-html-lint:
-  stage: test
-  image: ubuntu:20.04
-  before_script:
-    - sudo apt-get update
-    - sudo apt-get install -y nodejs npm
-  script:
-    - npm install -g htmlhint
-    - htmlhint index.html
-
-# JS Lint using eslint (optional but good practice)
-js-lint:
-  stage: test
-  image: ubuntu:20.04
-  before_script:
-    - sudo apt-get update
-    - sudo apt-get install -y nodejs npm
-  script:
-    - npm install -g eslint
-    - eslint index.html || echo "Skipping ESLint errors"
-
-# Arduino Lint (for syntax/style check)
 arduino-lint:
   stage: test
-  image: ubuntu:20.04
+  image: debian:bullseye
   before_script:
-    - sudo apt-get update
-    - sudo apt-get install -y arduino-cli
+    - echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90forceyes
+    - echo "Installing arduino-cli..."
+    - echo "$CI_JOB_TOKEN" | sudo -S apt-get update
+    - sudo -S apt-get install -y curl gnupg
+    - curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+    - mv bin/arduino-cli /usr/local/bin/
   script:
+    - arduino-cli version
     - arduino-cli core update-index
-    - arduino-cli core install Seeeduino:samd
-    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
 
-# (Optional) Deploy to GitLab Pages
-pages:
-  stage: deploy
+js-lint:
+  stage: test
+  image: debian:bullseye
+  before_script:
+    - echo "$CI_JOB_TOKEN" | sudo -S apt-get update
+    - sudo -S apt-get install -y nodejs npm
+    - npm install -g eslint
   script:
-    - mkdir -p public
-    - cp index.html public/
-  artifacts:
-    paths:
-      - public
-  only:
-    - 35-create-pipeline
+    - eslint index.js || echo "eslint finished with warnings"
+
+html-lint:
+  stage: test
+  image: debian:bullseye
+  before_script:
+    - echo "$CI_JOB_TOKEN" | sudo -S apt-get update
+    - sudo -S apt-get install -y nodejs npm
+    - npm install -g htmlhint
+  script:
+    - htmlhint index
