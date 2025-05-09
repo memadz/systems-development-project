@@ -1,39 +1,38 @@
 stages:
-  - lint
   - test
 
-# HTML linting job
+# HTML Lint job
 html-lint:
   image: node:22
-  stage: lint
+  stage: test
   script:
     - cd user-interface
     - npm install -g htmlhint
     - htmlhint index.html
   only:
     - main
+    - 35-create-pipeline
 
-# JS linting job
+# JavaScript Lint job
 js-lint:
   image: node:22
-  stage: lint
+  stage: test
   script:
     - cd email-server
     - npm install -g eslint
     - eslint . --ext .js
   only:
     - main
+    - 35-create-pipeline
 
-# Arduino lint job
+# Arduino Lint job
 arduino-lint:
   image: arduino/arduino-cli:latest
   stage: test
   script:
-    - arduino-cli core update-index  # Update core index
-    - arduino-cli core list  # List installed cores to check if needed cores are installed
-    - arduino-cli core install Seeeduino:samd  # Install necessary core (replace with your required core)
-    - arduino-cli core list  # Verify the core installation
-    - arduino-cli compile --fqbn Seeeduino:samd:seeeduinoXiao path/to/your/arduino/sketch  # Replace with your actual sketch path
+    - arduino-cli core update-index
+    - arduino-cli core install arduino:avr
+    - arduino-cli lint ./wio-terminal-system/*.ino
   only:
     - main
-
+    - 35-create-pipeline
