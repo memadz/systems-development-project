@@ -6,7 +6,7 @@ html-lint:
   stage: test
   image: node:22
   tags:
-    - docker  # Adjust this tag if your runner uses something else like docker-build
+    - docker
   script:
     - cd user-interface
     - npm install -g htmlhint
@@ -20,13 +20,13 @@ js-lint:
     - docker
   script:
     - cd email-server
-    - npm install -g eslint
+    - npm install -g eslint@8  # Avoid config format issues
     - eslint index.js
 
 # Arduino Compile using arduino-cli
 arduino-lint:
   stage: test
-  image: ghcr.io/arduino/arduino-cli:0.35.2  # Verified working version
+  image: arduino/arduino-cli:0.35.2  # Public image from Docker Hub
   tags:
     - docker
   script:
