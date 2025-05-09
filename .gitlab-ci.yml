@@ -4,33 +4,27 @@ stages:
 # HTML Lint using htmlhint
 html-lint:
   stage: test
-  image: node:18  # Node.js 18 image
+  image: node:22
   script:
     - cd user-interface
-    - which npm || echo "npm not found, installing..." && apt-get update && apt-get install -y npm  # Ensure npm is installed
-    - npm -v  # Check npm version to verify it's installed
-    - npm install -g htmlhint  # Install htmlhint
-    - htmlhint index.html  # Run htmlhint on the HTML file
+    - npm install -g htmlhint
+    - htmlhint index.html
 
 # JS Lint using eslint
 js-lint:
   stage: test
-  image: node:18  # Node.js 18 image
+  image: node:22
   script:
     - cd email-server
-    - which npm || echo "npm not found, installing..." && apt-get update && apt-get install -y npm  # Ensure npm is installed
-    - npm -v  # Check npm version to verify it's installed
-    - npm install -g eslint  # Install eslint
-    - eslint index.js  # Run eslint on the JavaScript file
+    - npm install -g eslint
+    - eslint index.js
 
 # Arduino Lint using arduino-cli
 arduino-lint:
   stage: test
-  image: arduino/arduino-cli:latest  # Arduino CLI image
+  image: arduino/arduino-cli:latest
   script:
     - cd wio-terminal-system
-    - which arduino-cli || echo "arduino-cli not found, installing..." && apt-get update && apt-get install -y arduino-cli  # Ensure arduino-cli is installed
-    - arduino-cli --version  # Check arduino-cli version to verify it's installed
-    - arduino-cli core update-index  # Update core index
-    - arduino-cli core install Seeeduino:samd  # Install necessary core
-    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino  # Compile Arduino code
+    - arduino-cli core update-index
+    - arduino-cli core install Seeeduino:samd
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
