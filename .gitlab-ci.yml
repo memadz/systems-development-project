@@ -6,6 +6,8 @@ stages:
 html-lint:
   stage: test
   image: node:18
+  before_script:
+    - apt-get update && apt-get install -y npm
   script:
     - npm install -g htmlhint
     - htmlhint index.html
@@ -14,6 +16,8 @@ html-lint:
 js-lint:
   stage: test
   image: node:18
+  before_script:
+    - apt-get update && apt-get install -y npm
   script:
     - npm install -g eslint
     - eslint index.html || echo "Skipping ESLint errors (likely due to inline scripts)"
@@ -21,7 +25,9 @@ js-lint:
 # Arduino code linting/compilation
 arduino-lint:
   stage: test
-  image: arduino/arduino-cli:latest
+  image: ubuntu:latest
+  before_script:
+    - apt-get update && apt-get install -y arduino-cli
   script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
