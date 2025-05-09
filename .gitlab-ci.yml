@@ -4,7 +4,7 @@ stages:
 # HTML Lint using htmlhint
 html-lint:
   stage: test
-  image: node:18
+  image: node:18.17.1
   tags:
     - docker
   script:
@@ -15,9 +15,12 @@ html-lint:
 # JS Lint using eslint
 js-lint:
   stage: test
-  image: node:18
+  image: node:18.17.1
   tags:
     - docker
+  cache:
+    paths:
+      - email-server/node_modules/
   script:
     - cd email-server
     - npm install -g eslint@8
@@ -27,7 +30,7 @@ js-lint:
 # Arduino Compile using CLI manually installed
 arduino-lint:
   stage: test
-  image: debian:bullseye
+  image: debian:bullseye-slim
   tags:
     - docker
   before_script:
@@ -40,10 +43,15 @@ arduino-lint:
   script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
-    - arduino-cli lib install "Seeed Arduino rpcWiFi" "Seeed Arduino rpcUnified" 
+    - arduino-cli lib install "Seeed Arduino rpcWiFi" "Seeed Arduino rpcUnified" "Ultrasonic" "ArduinoJson" "PubSubClient"
     - mkdir -p wio-terminal-system
     - cd wio-terminal-system
     - echo "#include <rpcWiFi.h>" > wio-terminal-system.ino
     - echo "void setup() {}" >> wio-terminal-system.ino
     - echo "void loop() {}" >> wio-terminal-system.ino
-    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino --verbose
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino --verbose 2>&1 | tee build_output.txt
+  artifacts:
+    when: always
+    paths:
+      - wio-terminal-system/build_output.txt
+    expire_in: 1 week
