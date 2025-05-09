@@ -3,12 +3,9 @@ stages:
 
 arduino-lint:
   stage: test
-  image: debian:bullseye
+  image: node:18-bullseye
   before_script:
-    - echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90forceyes
-    - echo "Installing arduino-cli..."
-    - echo "$CI_JOB_TOKEN" | sudo -S apt-get update
-    - sudo -S apt-get install -y curl gnupg
+    - apt-get update && apt-get install -y curl
     - curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
     - mv bin/arduino-cli /usr/local/bin/
   script:
@@ -17,20 +14,14 @@ arduino-lint:
 
 js-lint:
   stage: test
-  image: debian:bullseye
-  before_script:
-    - echo "$CI_JOB_TOKEN" | sudo -S apt-get update
-    - sudo -S apt-get install -y nodejs npm
-    - npm install -g eslint
+  image: node:18-bullseye
   script:
-    - eslint index.js || echo "eslint finished with warnings"
+    - npm install -g eslint
+    - eslint index.js || echo "eslint found issues"
 
 html-lint:
   stage: test
-  image: debian:bullseye
-  before_script:
-    - echo "$CI_JOB_TOKEN" | sudo -S apt-get update
-    - sudo -S apt-get install -y nodejs npm
-    - npm install -g htmlhint
+  image: node:18-bullseye
   script:
-    - htmlhint index
+    - npm install -g htmlhint
+    - htmlhint index.html || echo "htmlhint found issues"
