@@ -8,8 +8,8 @@ html-lint:
   stage: test
   image: ubuntu:20.04
   before_script:
-    - apt-get update
-    - apt-get install -y nodejs npm
+    - sudo apt-get update
+    - sudo apt-get install -y nodejs npm
   script:
     - npm install -g htmlhint
     - htmlhint index.html
@@ -19,8 +19,8 @@ js-lint:
   stage: test
   image: ubuntu:20.04
   before_script:
-    - apt-get update
-    - apt-get install -y nodejs npm
+    - sudo apt-get update
+    - sudo apt-get install -y nodejs npm
   script:
     - npm install -g eslint
     - eslint index.html || echo "Skipping ESLint errors"
@@ -30,8 +30,8 @@ arduino-lint:
   stage: test
   image: ubuntu:20.04
   before_script:
-    - apt-get update
-    - apt-get install -y arduino-cli
+    - sudo apt-get update
+    - sudo apt-get install -y arduino-cli
   script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
