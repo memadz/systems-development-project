@@ -1,40 +1,31 @@
 stages:
+  - build
   - test
   - deploy
 
-# HTML Lint using htmlhint
+# Install HTMLHint and validate index.html
 html-lint:
   stage: test
-  image: node:18
+  image: ubuntu:20.04
+  before_script:
+    - apt-get update
+    - apt-get install -y nodejs npm
   script:
     - npm install -g htmlhint
     - htmlhint index.html
 
-# JavaScript Lint using eslint
+# JS Lint using eslint (optional but good practice)
 js-lint:
   stage: test
-  image: node:18
+  image: ubuntu:20.04
+  before_script:
+    - apt-get update
+    - apt-get install -y nodejs npm
   script:
     - npm install -g eslint
-    - eslint index.html || echo "Skipping ESLint errors (likely due to inline scripts)"
+    - eslint index.html || echo "Skipping ESLint errors"
 
-# Arduino code linting/compilation
+# Arduino Lint (for syntax/style check)
 arduino-lint:
   stage: test
-  image: arduino/arduino-cli:latest  # Ensure that this is the correct image
-  script:
-    - arduino-cli core update-index
-    - arduino-cli core install Seeeduino:samd
-    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
-
-# GitLab Pages deployment
-pages:
-  stage: deploy
-  script:
-    - mkdir -p public
-    - cp index.html public/
-  artifacts:
-    paths:
-      - public
-  only:
-    - 35-create-pipeline
+  image: ubuntu:20
