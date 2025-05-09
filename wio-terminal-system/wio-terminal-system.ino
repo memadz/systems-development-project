@@ -3,7 +3,6 @@
 #include <ArduinoJson.h>
 #include <Ultrasonic.h>
 #include <TFT_eSPI.h> 
-#include<string>
 
 #define LED_PIN 4
 #define SPEAKER_PIN 6
@@ -145,13 +144,14 @@ void loop() {
       bool motion = (distance > 0 && distance < motionThreshold);
       bool sound = (delta > spikeThreshold);
 
+      //Monitoring status and sensors data
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
-      std::string monitoringLabel = "Enabled"; //Flag for monitoring status
+      const char* monitoringLabel = "Enabled";
       if (motion || sound){
-       monitoring="On Hold";
+       monitoringLabel="On Hold";
       }
-      tft.printf("Monitoring: %s\n",monitoring.c_str());
+      tft.printf("Monitoring: %s\n",monitoringLabel);
       tft.printf("Dist: %ld cm\n", distance);
       tft.printf("Loud: %d\n", loudness);
       
