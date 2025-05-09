@@ -1,35 +1,39 @@
 stages:
+  - lint
   - test
 
-# HTML Lint using htmlhint
+# HTML linting job
 html-lint:
-  stage: test
   image: node:22
-  tags:
-    - docker  # Change to docker-build if needed
+  stage: lint
   script:
     - cd user-interface
     - npm install -g htmlhint
     - htmlhint index.html
+  only:
+    - main
 
-# JS Lint using eslint
+# JS linting job
 js-lint:
-  stage: test
   image: node:22
-  tags:
-    - docker  # Change to docker-build if needed
+  stage: lint
   script:
     - cd email-server
     - npm install -g eslint
-    - eslint index.js
+    - eslint . --ext .js
+  only:
+    - main
 
-# Arduino Lint using arduino-cli
+# Arduino lint job
 arduino-lint:
-  stage: test
   image: arduino/arduino-cli:latest
-  tags:
-    - docker  # Change to docker-build if needed
+  stage: test
   script:
-    - cd wio-terminal-system
-    - arduino-cli core update-index
-    - arduino-cli core
+    - arduino-cli core update-index  # Update core index
+    - arduino-cli core list  # List installed cores to check if needed cores are installed
+    - arduino-cli core install Seeeduino:samd  # Install necessary core (replace with your required core)
+    - arduino-cli core list  # Verify the core installation
+    - arduino-cli compile --fqbn Seeeduino:samd:seeeduinoXiao path/to/your/arduino/sketch  # Replace with your actual sketch path
+  only:
+    - main
+
