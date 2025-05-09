@@ -4,7 +4,7 @@ stages:
 # HTML Lint using htmlhint
 html-lint:
   stage: test
-  image: node:22
+  image: node:18
   tags:
     - docker
   script:
@@ -15,7 +15,7 @@ html-lint:
 # JS Lint using eslint
 js-lint:
   stage: test
-  image: node:22
+  image: node:18
   tags:
     - docker
   script:
