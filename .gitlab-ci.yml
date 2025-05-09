@@ -21,7 +21,7 @@ js-lint:
 # Arduino code linting/compilation
 arduino-lint:
   stage: test
-  image: ghcr.io/arduino/arduino-cli:latest # Image with arduino-cli pre-installed
+  image: arduino/arduino-cli:latest  # Ensure that this is the correct image
   script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
