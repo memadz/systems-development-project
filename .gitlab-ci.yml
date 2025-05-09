@@ -1,6 +1,7 @@
 stages:
   - test
 
+# HTML Lint using htmlhint
 html-lint:
   stage: test
   image: node:22
@@ -11,6 +12,7 @@ html-lint:
     - npm install -g htmlhint
     - htmlhint index.html
 
+# JS Lint using eslint
 js-lint:
   stage: test
   image: node:22
@@ -19,9 +21,9 @@ js-lint:
   script:
     - cd email-server
     - npm install -g eslint@8
-    - echo '{ "env": { "es2021": true }, "extends": "eslint:recommended" }' > .eslintrc.json
-    - eslint index.js || true  # avoid crash from minor issues
+    - npx eslint index.js
 
+# Arduino Compile using CLI manually installed
 arduino-lint:
   stage: test
   image: debian:bullseye
@@ -33,8 +35,8 @@ arduino-lint:
     - tar -xzf arduino-cli.tar.gz
     - mv arduino-cli /usr/local/bin/
     - arduino-cli config init
+  script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
-  script:
     - cd wio-terminal-system
     - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
