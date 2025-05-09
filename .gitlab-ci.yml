@@ -1,36 +1,33 @@
 stages:
-  - build
   - test
   - deploy
 
-# Install HTMLHint and validate index.html
+# HTML Lint using htmlhint
 html-lint:
   stage: test
-  image: node:latest
-  before_script:
-    - npm install -g htmlhint
+  image: node:18
   script:
+    - npm install -g htmlhint
     - htmlhint index.html
 
-# JS Lint using eslint (optional but good practice)
+# JavaScript Lint using eslint
 js-lint:
   stage: test
-  image: node:latest
-  before_script:
-    - npm install -g eslint
+  image: node:18
   script:
-    - eslint index.html || echo "Skip eslint errors for inline scripts"
+    - npm install -g eslint
+    - eslint index.html || echo "Skipping ESLint errors (likely due to inline scripts)"
 
-# Arduino Lint (for syntax/style check)
+# Arduino code linting/compilation
 arduino-lint:
   stage: test
-  image: arduino/arduino-cli
+  image: arduino/arduino-cli:latest
   script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
     - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
 
-# (Optional) Deploy to GitLab Pages
+# GitLab Pages deployment
 pages:
   stage: deploy
   script:
