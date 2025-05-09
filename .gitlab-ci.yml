@@ -21,6 +21,7 @@ js-lint:
   script:
     - cd email-server
     - npm install -g eslint@8
+    - echo '{"rules":{"no-undef":"error"}}' > .eslintrc.json
     - npx eslint index.js
 
 # Arduino Compile using CLI manually installed
@@ -35,6 +36,7 @@ arduino-lint:
     - tar -xzf arduino-cli.tar.gz
     - mv arduino-cli /usr/local/bin/
     - arduino-cli config init
+    - arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
   script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
