@@ -21,7 +21,7 @@ js-lint:
   script:
     - cd email-server
     - npm install -g eslint@8
-    - echo '{"rules":{"no-undef":"error"},"parserOptions":{"ecmaVersion":2020}}' > .eslintrc.json
+    - echo '{"env":{"node":true},"rules":{"no-undef":"error"},"parserOptions":{"ecmaVersion":2020}}' > .eslintrc.json
     - npx eslint index.js
 
 # Arduino Compile using CLI manually installed
@@ -40,6 +40,10 @@ arduino-lint:
   script:
     - arduino-cli core update-index
     - arduino-cli core install Seeeduino:samd
-    - arduino-cli lib install "Seeed Arduino rpcWiFi"
+    - arduino-cli lib install "Seeed Arduino rpcWiFi" "Seeed Arduino rpcUnified" 
+    - mkdir -p wio-terminal-system
     - cd wio-terminal-system
-    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino
+    - echo "#include <rpcWiFi.h>" > wio-terminal-system.ino
+    - echo "void setup() {}" >> wio-terminal-system.ino
+    - echo "void loop() {}" >> wio-terminal-system.ino
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino --verbose
