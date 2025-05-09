@@ -7,7 +7,7 @@ html-lint:
   image: node:18  # Node.js 18 image, which should include npm
   script:
     - cd user-interface
-    - which npm  # Check if npm is available
+    - npm -v  # Check npm version to verify it's installed
     - npm install -g htmlhint  # Ensure htmlhint is installed
     - htmlhint index.html  # Run htmlhint on the HTML file
 
@@ -17,7 +17,7 @@ js-lint:
   image: node:18  # Node.js 18 image
   script:
     - cd email-server
-    - which npm  # Check if npm is available
+    - npm -v  # Check npm version to verify it's installed
     - npm install -g eslint  # Ensure eslint is installed
     - eslint index.js  # Run eslint on the JavaScript file
 
@@ -27,7 +27,7 @@ arduino-lint:
   image: arduino/arduino-cli:latest  # Arduino CLI image
   script:
     - cd wio-terminal-system
-    - which arduino-cli  # Check if arduino-cli is available
+    - arduino-cli --version  # Check arduino-cli version to verify it's installed
     - arduino-cli core update-index  # Update core index
     - arduino-cli core install Seeeduino:samd  # Install necessary core
     - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino  # Compile Arduino code
