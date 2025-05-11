@@ -74,6 +74,10 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     } else if (message == "disable") {
       monitoringEnabled = false;
       Serial.println("Monitoring DISABLED");
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("Monitoring: Disabled");
+
       // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
       noTone(SPEAKER_PIN);
@@ -140,14 +144,27 @@ void loop() {
       bool motion = (distance > 0 && distance < motionThreshold);
       bool sound = (delta > spikeThreshold);
 
+      //Monitoring status and sensors data
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
+      const char* monitoringLabel = "Enabled";
+      if (motion || sound){
+       monitoringLabel="On Hold";
+      }
+      tft.printf("Monitoring: %s\n",monitoringLabel);
       tft.printf("Dist: %ld cm\n", distance);
       tft.printf("Loud: %d\n", loudness);
-      if (motion && sound) tft.println("ALERT: Motion+Sound");
-      else if (motion) tft.println("ALERT: Motion");
-      else if (sound) tft.println("ALERT: Sound");
-
+      
+      if (motion && sound){
+       tft.println("ALERT: Motion+Sound");
+      }
+      else if (motion){
+       tft.println("ALERT: Motion");
+      }
+      else if (sound){
+       tft.println("ALERT: Sound");
+      }
+  
       Serial.print("Distance: ");
       Serial.print(distance);
       Serial.print(" cm | Loudness: ");
@@ -184,9 +201,11 @@ void loop() {
     }
   }
 
+
   // If awaiting acknowledgment, beep every second
   if (awaitingAcknowledgment && (currentMillis - lastBeepTime >= beepInterval)) {
     tone(SPEAKER_PIN, 1000, 300); // Beep every second
     lastBeepTime = currentMillis;
   }
 }
+
