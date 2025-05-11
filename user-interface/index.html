@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Monitoring UI</title>
+  <script src="https://unpkg.com/vue@3"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    
+    body { font-family: sans-serif; padding: 2rem; }
+    .alert { color: red; font-weight: bold; } /* Style for each alert in the list */
+  
+    /* Prominent red alert popup style */
+    .intrusion-popup {background-color: red;color: white;padding: 1.5rem;font-size: 1.5rem;font-weight: bold;border: 3px solid darkred;margin-bottom: 1rem;text-align: center;
+      animation: flash 1s infinite;} /* flashing effect */
+  
+      @keyframes flash {0%   { opacity: 1; }50%  { opacity: 0.4; }100% { opacity: 1; }}  /* Flash animation for the popup */
+  </style> 
+</head>
+<body>
+  <div id="app">
+    <h1>Home Monitoring System</h1>
+
+    <!-- Monitoring Control -->
+    <h2>Monitoring Control</h2>
+    <p>Status: <strong>{{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}</strong></p>
+    <button @click="toggleMonitoring">
+      {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
+    </button>
+    <!-- Email Input -->
+    <h2>Contact Email</h2>
+    <input type="email" v-model="emailInput" placeholder="Enter your email" />
+    <button @click="saveEmail">Save Email</button>
+    <p>Saved email: {{ email }}</p>
+    <!--Email Enable/Disable-->
+    <h2>Email Alert Settings</h2>
+    <label>
+      <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
+      Enable Email Alerts
+    </label>
+    <!-- Alerts -->
+    <h2>Alerts:</h2>
+    <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
+
+    <!-- List of all alert messages received -->
+    <ul>
+      <li v-for="(alert, index) in alerts" :key="index" class="alert">
+        [{{ alert.timestamp }}] - {{ alert.type.toUpperCase() }} DETECTED
+      </li>
+    </ul>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          alerts: [],
+          client: null,
+          monitoringEnabled: false,
+          currentIntrusion: null ,
+          email: '',
+          emailInput: '',
+          emailAlertsEnabled: true,
+        };
+      },
+      methods: {
+        saveEmail() {
+          this.email = this.emailInput;
+          localStorage.setItem('email', this.email);
+          console.log('Email saved:', this.email);
+        },
+        saveEmailAlertSetting() {
+          localStorage.setItem('emailAlertsEnabled', this.emailAlertsEnabled);
+          console.log('Email alert setting saved:', this.emailAlertsEnabled);
+        },
+        acknowledgeAlert() {
+          if (this.client && this.client.connected) {
+            this.client.publish('home/acknowledge', 'ack');
+            console.log('Acknowledge sent');
+          } else {
+            console.warn('MQTT not connected.');
+          }
+          this.currentIntrusion = null; // Hide the pop up alert with acknowledgment
+        },
+        connectMQTT() {
+          this.client = mqtt.connect('wss://test.mosquitto.org:8081');
+          // On successful connection
+          this.client.on('connect', () => {
+            console.log('Connected to MQTT broker');
+            this.client.subscribe('home/alerts');
+          });
+          // Handle incoming MQTT messages
+          this.client.on('message', (topic, message) => {
+            if (topic === 'home/alerts') {
+              try {
+                const alert = JSON.parse(message.toString());
+                alert.timestamp = new Date().toLocaleTimeString();
+                this.alerts.unshift(alert); // Add the alert to the top of the list
+                // If the alert is an intrusion, show popup
+                if ((alert.type === 'motion' || alert.type === 'sound' || alert.type === 'motion+sound')) {
+                  this.currentIntrusion = alert;
+                }
+              
+                // Send email using the saved email address
+                if (this.email && this.emailAlertsEnabled) {
+                  console.log('Sending email alert to:', this.email);
+                  fetch('http://localhost:3000/send-alert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      to: this.email,
+                      subject: `Home Alert: ${alert.type.toUpperCase()}`,
+                      text: `An alert of type "${alert.type}" was detected at ${alert.timestamp}.`
+                    })
+                  })
+                  .then(res => res.text())
+                  .then(data => console.log('Email sent:', data))
+                  .catch(err => console.error('Email error:', err));
+                }
+              
+              } catch (e) {
+                console.error('Invalid alert message:', e);
+              }
+            }
+          });
+        },
+        toggleMonitoring() {
+          this.monitoringEnabled = !this.monitoringEnabled;
+          if (this.client && this.client.connected) {
+            this.client.publish('home/monitoring', this.monitoringEnabled ? 'enable' : 'disable');
+            console.log(`Monitoring ${this.monitoringEnabled ? 'enabled' : 'disabled'}`);
+          } else {
+            console.warn('MQTT not connected.');
+          }
+        }
+      },
+      mounted() {
+        this.connectMQTT();
+        const savedEmail = localStorage.getItem('email');
+        if (savedEmail) {
+          this.email = savedEmail;
+          this.emailInput = savedEmail;
+        }
+        const savedEmailAlertsEnabled = localStorage.getItem('emailAlertsEnabled');
+        if (savedEmailAlertsEnabled !== null) {
+          this.emailAlertsEnabled = savedEmailAlertsEnabled === 'true';
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

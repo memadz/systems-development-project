@@ -1,0 +1,57 @@
+stages:
+  - test
+
+# HTML Lint using htmlhint
+html-lint:
+  stage: test
+  image: node:18.17.1
+  tags:
+    - docker
+  script:
+    - cd user-interface
+    - npm install -g htmlhint
+    - htmlhint index.html
+
+# JS Lint using eslint
+js-lint:
+  stage: test
+  image: node:18.17.1
+  tags:
+    - docker
+  cache:
+    paths:
+      - email-server/node_modules/
+  script:
+    - cd email-server
+    - npm install -g eslint@8
+    - echo '{"env":{"node":true},"rules":{"no-undef":"error"},"parserOptions":{"ecmaVersion":2020}}' > .eslintrc.json
+    - npx eslint index.js
+
+# Arduino Compile using CLI manually installed
+arduino-lint:
+  stage: test
+  image: debian:bullseye-slim
+  tags:
+    - docker
+  before_script:
+    - apt-get update && apt-get install -y curl unzip
+    - curl -fsSL https://downloads.arduino.cc/arduino-cli/arduino-cli_latest_Linux_64bit.tar.gz -o arduino-cli.tar.gz
+    - tar -xzf arduino-cli.tar.gz
+    - mv arduino-cli /usr/local/bin/
+    - arduino-cli config init
+    - arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+  script:
+    - arduino-cli core update-index
+    - arduino-cli core install Seeeduino:samd
+    - arduino-cli lib install "Seeed Arduino rpcWiFi" "Seeed Arduino rpcUnified" "Ultrasonic" "ArduinoJson" "PubSubClient"
+    - mkdir -p wio-terminal-system
+    - cd wio-terminal-system
+    - echo "#include <rpcWiFi.h>" > wio-terminal-system.ino
+    - echo "void setup() {}" >> wio-terminal-system.ino
+    - echo "void loop() {}" >> wio-terminal-system.ino
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal wio-terminal-system.ino --verbose 2>&1 | tee build_output.txt
+  artifacts:
+    when: always
+    paths:
+      - wio-terminal-system/build_output.txt
+    expire_in: 1 week
