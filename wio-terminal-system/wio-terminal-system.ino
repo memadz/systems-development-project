@@ -99,15 +99,23 @@ void setup() {
   tft.setTextSize(2);
   tft.setCursor(0, 0);
   tft.println("Initializing...");
+  delay(2000);
+  tft.fillScreen(TFT_BLACK);
 
-
+  tft.print("Connecting to WiFi");
   WiFi.begin(ssid, password);
   Serial.print("Connecting to WiFi...");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
+    tft.print(".");
   }
   Serial.println("\nWiFi connected!");
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.printf("WiFi connected (%s)",WiFi.SSID().c_str());
+  delay(2000);
+  tft.fillScreen(TFT_BLACK);
   Serial.print("IP Address: ");
   Serial.println(WiFi.localIP());
 
