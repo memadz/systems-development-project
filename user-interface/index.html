@@ -7,16 +7,18 @@
   <script src="https://unpkg.com/vue@3"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
-    
     body { font-family: sans-serif; padding: 2rem; }
-    .alert { color: red; font-weight: bold; } /* Style for each alert in the list */
-  
-    /* Prominent red alert popup style */
-    .intrusion-popup {background-color: red;color: white;padding: 1.5rem;font-size: 1.5rem;font-weight: bold;border: 3px solid darkred;margin-bottom: 1rem;text-align: center;
-      animation: flash 1s infinite;} /* flashing effect */
-  
-      @keyframes flash {0%   { opacity: 1; }50%  { opacity: 0.4; }100% { opacity: 1; }}  /* Flash animation for the popup */
-  </style> 
+    .alert { color: red; font-weight: bold; }
+    .intrusion-popup {
+      background-color: red; color: white; padding: 1.5rem;
+      font-size: 1.5rem; font-weight: bold; border: 3px solid darkred;
+      margin-bottom: 1rem; text-align: center;
+      animation: flash 1s infinite;
+    }
+    @keyframes flash {
+      0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; }
+    }
+  </style>
 </head>
 <body>
   <div id="app">
@@ -28,22 +30,37 @@
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
-    <!-- Email Input -->
+
+    <!-- Sensitivity Settings -->
+    <h2>Sensitivity Settings</h2>
+    <label>
+      Motion Threshold (cm):
+      <input type="number" v-model.number="motionThreshold" />
+    </label>
+    <br />
+    <label>
+      Sound Threshold (Δ):
+      <input type="number" v-model.number="soundThreshold" />
+    </label>
+    <br />
+    <button @click="saveThresholds">Save Sensitivity</button>
+
+    <!-- Contact Email -->
     <h2>Contact Email</h2>
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
     <button @click="saveEmail">Save Email</button>
     <p>Saved email: {{ email }}</p>
-    <!--Email Enable/Disable-->
+
+    <!-- Email Alert Toggle -->
     <h2>Email Alert Settings</h2>
     <label>
       <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
       Enable Email Alerts
     </label>
-    <!-- Alerts -->
+
+    <!-- Alerts Section -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
-
-    <!-- List of all alert messages received -->
     <ul>
       <li v-for="(alert, index) in alerts" :key="index" class="alert">
         [{{ alert.timestamp }}] - {{ alert.type.toUpperCase() }} DETECTED
@@ -60,10 +77,12 @@
           alerts: [],
           client: null,
           monitoringEnabled: false,
-          currentIntrusion: null ,
           email: '',
           emailInput: '',
           emailAlertsEnabled: true,
+          motionThreshold: 100,
+          soundThreshold: 10,
+          currentIntrusion: null,
         };
       },
       methods: {
@@ -74,39 +93,47 @@
         },
         saveEmailAlertSetting() {
           localStorage.setItem('emailAlertsEnabled', this.emailAlertsEnabled);
-          console.log('Email alert setting saved:', this.emailAlertsEnabled);
         },
         acknowledgeAlert() {
           if (this.client && this.client.connected) {
             this.client.publish('home/acknowledge', 'ack');
-            console.log('Acknowledge sent');
-          } else {
-            console.warn('MQTT not connected.');
+            this.currentIntrusion = null;
           }
-          this.currentIntrusion = null; // Hide the pop up alert with acknowledgment
+        },
+        saveThresholds() {
+          localStorage.setItem('motionThreshold', this.motionThreshold);
+          localStorage.setItem('soundThreshold', this.soundThreshold);
+
+          if (this.client && this.client.connected) {
+            const payload = JSON.stringify({
+              motion: this.motionThreshold,
+              sound: this.soundThreshold,
+            });
+            this.client.publish('home/settings', payload);
+            console.log('Sensitivity settings sent:', payload);
+          }
+        },
+        toggleMonitoring() {
+          this.monitoringEnabled = !this.monitoringEnabled;
+          if (this.client && this.client.connected) {
+            this.client.publish('home/monitoring', this.monitoringEnabled ? 'enable' : 'disable');
+          }
         },
         connectMQTT() {
           this.client = mqtt.connect('wss://test.mosquitto.org:8081');
-          // On successful connection
           this.client.on('connect', () => {
             console.log('Connected to MQTT broker');
             this.client.subscribe('home/alerts');
           });
-          // Handle incoming MQTT messages
           this.client.on('message', (topic, message) => {
             if (topic === 'home/alerts') {
               try {
                 const alert = JSON.parse(message.toString());
                 alert.timestamp = new Date().toLocaleTimeString();
-                this.alerts.unshift(alert); // Add the alert to the top of the list
-                // If the alert is an intrusion, show popup
-                if ((alert.type === 'motion' || alert.type === 'sound' || alert.type === 'motion+sound')) {
-                  this.currentIntrusion = alert;
-                }
-              
-                // Send email using the saved email address
+                this.alerts.unshift(alert);
+                this.currentIntrusion = alert;
+
                 if (this.email && this.emailAlertsEnabled) {
-                  console.log('Sending email alert to:', this.email);
                   fetch('http://localhost:3000/send-alert', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -115,39 +142,32 @@
                       subject: `Home Alert: ${alert.type.toUpperCase()}`,
                       text: `An alert of type "${alert.type}" was detected at ${alert.timestamp}.`
                     })
-                  })
-                  .then(res => res.text())
-                  .then(data => console.log('Email sent:', data))
-                  .catch(err => console.error('Email error:', err));
+                  });
                 }
-              
               } catch (e) {
                 console.error('Invalid alert message:', e);
               }
             }
           });
-        },
-        toggleMonitoring() {
-          this.monitoringEnabled = !this.monitoringEnabled;
-          if (this.client && this.client.connected) {
-            this.client.publish('home/monitoring', this.monitoringEnabled ? 'enable' : 'disable');
-            console.log(`Monitoring ${this.monitoringEnabled ? 'enabled' : 'disabled'}`);
-          } else {
-            console.warn('MQTT not connected.');
-          }
         }
       },
       mounted() {
         this.connectMQTT();
         const savedEmail = localStorage.getItem('email');
-        if (savedEmail) {
-          this.email = savedEmail;
-          this.emailInput = savedEmail;
+        if (savedEmail) this.email = this.emailInput = savedEmail;
+
+        const savedMotion = localStorage.getItem('motionThreshold');
+        const savedSound = localStorage.getItem('soundThreshold');
+        if (savedMotion) this.motionThreshold = parseInt(savedMotion);
+        if (savedSound) this.soundThreshold = parseInt(savedSound);
+
+        const savedEmailAlerts = localStorage.getItem('emailAlertsEnabled');
+        if (savedEmailAlerts !== null) {
+          this.emailAlertsEnabled = savedEmailAlerts === 'true';
         }
-        const savedEmailAlertsEnabled = localStorage.getItem('emailAlertsEnabled');
-        if (savedEmailAlertsEnabled !== null) {
-          this.emailAlertsEnabled = savedEmailAlertsEnabled === 'true';
-        }
+
+        // Send saved thresholds on startup
+        this.saveThresholds();
       }
     }).mount('#app');
   </script>

@@ -2,7 +2,7 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <Ultrasonic.h>
-#include <TFT_eSPI.h> 
+#include <TFT_eSPI.h>
 
 #define LED_PIN 4
 #define SPEAKER_PIN 6
@@ -16,29 +16,29 @@ PubSubClient mqttClient(wifiClient);
 
 // WiFi + MQTT
 const char* ssid = "wessam (2)";
-const char* password = "123456789"; 
+const char* password = "123456789";
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
 // Motion/Sound Detection
-const long motionThreshold = 100; // cm
-const float alpha = 0.95; // smoothing factor
+long motionThreshold = 100; // cm (default)
+const float alpha = 0.95;    // smoothing factor
 int soundBaseline = 0;
-const int spikeThreshold = 10;
+int spikeThreshold = 10;     // default
 
 // Timing
 unsigned long lastSensorReadTime = 0;
-const unsigned long sensorInterval = 500; // Sensor read every 500ms
+const unsigned long sensorInterval = 500;
 
 unsigned long lastBeepTime = 0;
-const unsigned long beepInterval = 1000; // Beep every 1 second
+const unsigned long beepInterval = 1000;
 
 unsigned long lastReconnectAttempt = 0;
-const unsigned long reconnectInterval = 5000; // Try reconnecting MQTT every 5s
+const unsigned long reconnectInterval = 5000;
 
 // Flags
 bool awaitingAcknowledgment = false;
-bool monitoringEnabled = true; // DEFAULT: system starts as enabled
+bool monitoringEnabled = true;
 
 void reconnect() {
   if (!mqttClient.connected()) {
@@ -47,6 +47,7 @@ void reconnect() {
       Serial.println("MQTT connected!");
       mqttClient.subscribe("home/acknowledge");
       mqttClient.subscribe("home/monitoring");
+      mqttClient.subscribe("home/settings");
     } else {
       Serial.println("MQTT connection failed.");
     }
@@ -54,7 +55,7 @@ void reconnect() {
 }
 
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
-  payload[length] = '\0'; // Ensure the message is null-terminated
+  payload[length] = '\0';
   String message = String((char*)payload);
 
   Serial.print("Message arrived [");
@@ -63,10 +64,11 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   Serial.println(message);
 
   if (strcmp(topic, "home/acknowledge") == 0) {
-    Serial.println("Acknowledge received, turning off LED and stopping beep");
+    Serial.println("Acknowledgment received.");
     digitalWrite(LED_PIN, LOW);
     noTone(SPEAKER_PIN);
     awaitingAcknowledgment = false;
+
   } else if (strcmp(topic, "home/monitoring") == 0) {
     if (message == "enable") {
       monitoringEnabled = true;
@@ -77,11 +79,27 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       tft.fillScreen(TFT_BLACK);
       tft.setCursor(0, 0);
       tft.println("Monitoring: Disabled");
-
-      // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
       noTone(SPEAKER_PIN);
       awaitingAcknowledgment = false;
+    }
+
+  } else if (strcmp(topic, "home/settings") == 0) {
+    StaticJsonDocument<100> doc;
+    DeserializationError error = deserializeJson(doc, message);
+    if (!error) {
+      if (doc.containsKey("motion")) {
+        motionThreshold = doc["motion"];
+        Serial.print("Motion threshold set to: ");
+        Serial.println(motionThreshold);
+      }
+      if (doc.containsKey("sound")) {
+        spikeThreshold = doc["sound"];
+        Serial.print("Sound threshold set to: ");
+        Serial.println(spikeThreshold);
+      }
+    } else {
+      Serial.println("Failed to parse settings JSON.");
     }
   }
 }
@@ -91,9 +109,8 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   pinMode(SPEAKER_PIN, OUTPUT);
 
-  //Display on the Terminal screen
   tft.begin();
-  tft.setRotation(3); 
+  tft.setRotation(3);
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_WHITE);
   tft.setTextSize(2);
@@ -110,10 +127,11 @@ void setup() {
     Serial.print(".");
     tft.print(".");
   }
+
   Serial.println("\nWiFi connected!");
   tft.fillScreen(TFT_BLACK);
   tft.setCursor(0, 0);
-  tft.printf("WiFi connected (%s)",WiFi.SSID().c_str());
+  tft.printf("WiFi connected (%s)", WiFi.SSID().c_str());
   delay(2000);
   tft.fillScreen(TFT_BLACK);
   Serial.print("IP Address: ");
@@ -123,12 +141,12 @@ void setup() {
   mqttClient.setCallback(mqttCallback);
   mqttClient.subscribe("home/acknowledge");
   mqttClient.subscribe("home/monitoring");
+  mqttClient.subscribe("home/settings");
 }
 
 void loop() {
   unsigned long currentMillis = millis();
 
-  // Maintain MQTT connection
   if (!mqttClient.connected()) {
     if (currentMillis - lastReconnectAttempt > reconnectInterval) {
       lastReconnectAttempt = currentMillis;
@@ -138,41 +156,36 @@ void loop() {
     mqttClient.loop();
   }
 
-  // Only proceed if monitoring is enabled
   if (monitoringEnabled && !awaitingAcknowledgment) {
     if (currentMillis - lastSensorReadTime >= sensorInterval) {
       lastSensorReadTime = currentMillis;
 
       long distance = ultrasonic.MeasureInCentimeters();
       int loudness = analogRead(LOUDNESS_PIN);
-
       soundBaseline = alpha * soundBaseline + (1 - alpha) * loudness;
       int delta = loudness - soundBaseline;
 
       bool motion = (distance > 0 && distance < motionThreshold);
       bool sound = (delta > spikeThreshold);
 
-      //Monitoring status and sensors data
-      tft.fillScreen(TFT_BLACK); 
+      tft.fillScreen(TFT_BLACK);
       tft.setCursor(0, 0);
       const char* monitoringLabel = "Enabled";
-      if (motion || sound){
-       monitoringLabel="On Hold";
+      if (motion || sound) {
+        monitoringLabel = "On Hold";
       }
-      tft.printf("Monitoring: %s\n",monitoringLabel);
+      tft.printf("Monitoring: %s\n", monitoringLabel);
       tft.printf("Dist: %ld cm\n", distance);
       tft.printf("Loud: %d\n", loudness);
-      
-      if (motion && sound){
-       tft.println("ALERT: Motion+Sound");
+
+      if (motion && sound) {
+        tft.println("ALERT: Motion+Sound");
+      } else if (motion) {
+        tft.println("ALERT: Motion");
+      } else if (sound) {
+        tft.println("ALERT: Sound");
       }
-      else if (motion){
-       tft.println("ALERT: Motion");
-      }
-      else if (sound){
-       tft.println("ALERT: Sound");
-      }
-  
+
       Serial.print("Distance: ");
       Serial.print(distance);
       Serial.print(" cm | Loudness: ");
@@ -188,15 +201,12 @@ void loop() {
         else if (motion) Serial.println("MOTION");
         else Serial.println("SOUND");
 
-        // Turn on LED and send alert
         digitalWrite(LED_PIN, HIGH);
-
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
-          tone(SPEAKER_PIN, 1000, 300); // Initial beep
+          tone(SPEAKER_PIN, 1000, 300);
         }
 
-        // Send alert message
         StaticJsonDocument<100> doc;
         doc["type"] = motion && sound ? "motion+sound" : (motion ? "motion" : "sound");
         char buffer[128];
@@ -209,11 +219,8 @@ void loop() {
     }
   }
 
-
-  // If awaiting acknowledgment, beep every second
   if (awaitingAcknowledgment && (currentMillis - lastBeepTime >= beepInterval)) {
-    tone(SPEAKER_PIN, 1000, 300); // Beep every second
+    tone(SPEAKER_PIN, 1000, 300);
     lastBeepTime = currentMillis;
   }
 }
-
