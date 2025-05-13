@@ -52,9 +52,17 @@ const char keyboard[4][10] = {
   {'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ' '},
   {'z', 'x', 'c', 'v', 'b', 'n', 'm', '<', '>', '^'}  
 };
+
+const char symbolsKeyboard[4][10] = {
+  {'!', '@', '#', '$', '%', '^', '&', '*', '(', ')'},
+  {'-', '_', '=', '+', '[', ']', '{', '}', '|', '\\'},
+  {':', ';', '"', '\'', ',', '.', '/', '?', '~', '`'},
+  {'ä', 'ö', 'å', 'æ', 'ˆ', '˜', 'µ ', '<', '>', '^'}
+};
 int kbRow = 0;
 int kbCol = 0;
 bool shiftEnabled = false;
+bool useSymbolsKeyboard = false;
 
 // WiFi + MQTT
 String ssid = "";
