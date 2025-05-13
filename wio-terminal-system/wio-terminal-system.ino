@@ -237,7 +237,6 @@ void drawKeyboard() {
   tft.setCursor(0, 220);
   tft.println("Right:Select  Left:Back");
 }
-
 bool loadWifiConfig() {
   WiFiCredentials config;
   wifi_storage.read(config);
