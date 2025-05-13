@@ -254,6 +254,7 @@ bool loadWifiConfig() {
 }
 void saveWifiConfig() {
   WiFiCredentials config;
+  
   config.valid = true;
   ssid.toCharArray(config.ssid, sizeof(config.ssid));
   password_wifi.toCharArray(config.password, sizeof(config.password));
@@ -262,6 +263,48 @@ void saveWifiConfig() {
   Serial.println("Saved WiFi config");
 }
 
+void connectToWifi() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.println("Connecting to WiFi...");
+  tft.println(ssid);
+  
+  WiFi.begin(ssid.c_str(), password_wifi.c_str());
+  
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+    delay(500);
+    tft.print(".");
+    Serial.print(".");
+    attempts++;
+  }
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\nWiFi connected!");
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.printf("WiFi connected (%s)", WiFi.SSID().c_str());
+    tft.setCursor(0, 40);
+    tft.printf("IP: %s", WiFi.localIP().toString().c_str());
+    delay(2000);
+    tft.fillScreen(TFT_BLACK);
+    
+    mqttClient.setServer(mqttServer, mqttPort);
+    mqttClient.setCallback(mqttCallback);
+    reconnect();
+  } else {
+    Serial.println("\nWiFi connection failed");
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.println("WiFi connection failed");
+    tft.println("Press C to try again");
+    
+    setupMode = true;
+    wifiConfigured = false;
+    delay(2000);
+    scanNetworks();
+    drawWifiList();
+  }
+}
 
 void setup() {
   Serial.begin(115200);
