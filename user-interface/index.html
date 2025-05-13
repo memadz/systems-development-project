@@ -186,7 +186,7 @@
             if (topic === 'home/alerts') {
               try {
                 const alert = JSON.parse(message.toString());
-                alert.timestamp = new Date().toLocaleTimeString();
+                alert.timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 this.alerts.unshift(alert); // Add the alert to the top of the list
                 // If the alert is an intrusion, show popup
                 if ((alert.type === 'motion' || alert.type === 'sound' || alert.type === 'motion+sound')) {
