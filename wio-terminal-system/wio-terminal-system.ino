@@ -144,6 +144,7 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 void scanNetworks() {
   tft.fillScreen(TFT_BLACK);
   tft.setCursor(0, 0);
+  tft.setTextSize(2);
   tft.println("Scanning WiFi networks...");
   
   numNetworks = WiFi.scanNetworks();
@@ -174,6 +175,7 @@ void scanNetworks() {
 void drawWifiList() {
   tft.fillScreen(TFT_BLACK);
   tft.setCursor(0, 0);
+  tft.setTextSize(2);
   tft.println("Available WiFi Networks:");
 
   for (int i = 0; i < numNetworks; i++) {
@@ -208,13 +210,15 @@ void drawWifiList() {
   }
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setCursor(0, 220);
+  tft.setTextSize(1.5);
   tft.println("Right btn:Select  Left btn:Refresh");
+  tft.setTextSize(1.5);
 }
 
 void drawKeyboard() {
-  tft.setTextSize(1.5);
+  tft.setTextSize(2);
   tft.fillRect(0, 80, 320, 160, TFT_BLACK);
-  
+
   const char (*activeKeyboard)[10] = useSymbolsKeyboard ? symbolsKeyboard : keyboard;
   
   for (int row = 0; row < 4; row++) {
@@ -222,6 +226,8 @@ void drawKeyboard() {
       char key = activeKeyboard[row][col];
       
       String keyDisplay;
+      tft.setTextSize(1.5);
+
       if (key == '<') keyDisplay = "DEL";
       else if (key == '>') keyDisplay = "OK";
       else if (key == '^') {
@@ -234,6 +240,7 @@ void drawKeyboard() {
       else if (key == ' ') keyDisplay = "SPC";
       else {
         keyDisplay = String(key);
+        tft.setTextSize(1.5);
         if (!useSymbolsKeyboard && shiftEnabled && key >= 'a' && key <= 'z') {
           keyDisplay.toUpperCase();
         }
@@ -251,12 +258,10 @@ void drawKeyboard() {
       tft.fillRect(x, y, 30, 36, (row == kbRow && col == kbCol) ? TFT_WHITE : TFT_BLACK);
       tft.setCursor(x + 10, y + 12);
       tft.print(keyDisplay);
+      tft.setTextSize(2);
+
     }
   }
-  
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.setCursor(0, 220);
-  tft.println("Right:Select  Left:Back  Middle:Switch KB");
 }
 
 bool loadWifiConfig() {
