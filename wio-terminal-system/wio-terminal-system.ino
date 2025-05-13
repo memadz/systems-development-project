@@ -159,6 +159,46 @@ void scanNetworks() {
   selectedNetwork = 0;
 }
 
+void drawWifiList() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.println("Available WiFi Networks:");
+
+  for (int i = 0; i < numNetworks; i++) {
+    if (i == selectedNetwork) {
+      tft.setTextColor(TFT_BLACK, TFT_WHITE);
+    } else {
+      tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    }
+
+    // Calculate signal strength indicator
+    int signal = 0;
+    if (networkRSSI[i] > -50) signal = 4;
+    else if (networkRSSI[i] > -65) signal = 3;
+    else if (networkRSSI[i] > -75) signal = 2;
+    else if (networkRSSI[i] > -85) signal = 1;
+    
+    String signalStr;
+    for (int s = 0; s < signal; s++) {
+      signalStr += "*";
+    }
+    
+    // Truncate long SSIDs
+    String displaySSID = networkSSIDs[i];
+    if (displaySSID.length() > 15) {
+      displaySSID = displaySSID.substring(0, 12) + "...";
+    }
+
+    while (displaySSID.length() < 16) {
+      displaySSID += " ";
+    }
+    tft.println(displaySSID + " " + signalStr);
+  }
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setCursor(0, 220);
+  tft.println("Right btn:Select  Left btn:Refresh");
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
