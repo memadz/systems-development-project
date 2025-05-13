@@ -215,18 +215,26 @@ void drawKeyboard() {
   tft.setTextSize(1.5);
   tft.fillRect(0, 80, 320, 160, TFT_BLACK);
   
+  const char (*activeKeyboard)[10] = useSymbolsKeyboard ? symbolsKeyboard : keyboard;
+  
   for (int row = 0; row < 4; row++) {
     for (int col = 0; col < 10; col++) {
-      char key = keyboard[row][col];
+      char key = activeKeyboard[row][col];
       
       String keyDisplay;
       if (key == '<') keyDisplay = "DEL";
       else if (key == '>') keyDisplay = "OK";
-      else if (key == '^') keyDisplay = shiftEnabled ? "ABC" : "abc";
+      else if (key == '^') {
+        if (useSymbolsKeyboard) {
+          keyDisplay = "^";
+        } else {
+          keyDisplay = shiftEnabled ? "ABC" : "abc";
+        }
+      }
       else if (key == ' ') keyDisplay = "SPC";
       else {
         keyDisplay = String(key);
-        if (shiftEnabled && key >= 'a' && key <= 'z') {
+        if (!useSymbolsKeyboard && shiftEnabled && key >= 'a' && key <= 'z') {
           keyDisplay.toUpperCase();
         }
       }
@@ -245,10 +253,12 @@ void drawKeyboard() {
       tft.print(keyDisplay);
     }
   }
+  
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setCursor(0, 220);
-  tft.println("Right:Select  Left:Back");
+  tft.println("Right:Select  Left:Back  Middle:Switch KB");
 }
+
 bool loadWifiConfig() {
   WiFiCredentials config;
   wifi_storage.read(config);
@@ -430,13 +440,20 @@ void loop() {
           drawKeyboard();
           lastButtonDebounce = currentMillis;
         }
+        else if (digitalRead(BUTTON_B) == LOW) {
+          // Toggle between normal keyboard and symbols keyboard
+          useSymbolsKeyboard = !useSymbolsKeyboard;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
         else if (digitalRead(BUTTON_PRESS) == LOW || digitalRead(BUTTON_A) == LOW) {
-          char key = keyboard[kbRow][kbCol];
+          char key = useSymbolsKeyboard ? symbolsKeyboard[kbRow][kbCol] : keyboard[kbRow][kbCol];
           if (key == '<') {
             if (password.length() > 0) {
               password.remove(password.length() - 1);
             }
-          } else if (key == '>') {
+          }
+          else if (key == '>') {
             password_wifi = password;
             showKeyboard = false;
             setupMode = false;
