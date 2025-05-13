@@ -349,8 +349,10 @@ void connectToWifi() {
     mqttClient.setCallback(mqttCallback);
     reconnect();
     
+    // Only save WiFi config if connection is successful
     saveWifiConfig();
-  } else {
+  }
+   else {
     Serial.println("\nWiFi connection failed");
     tft.fillScreen(TFT_BLACK);
     tft.setCursor(0, 0);
@@ -366,13 +368,11 @@ void connectToWifi() {
       delay(100);
     }
     
-    // Reset password and go back to keyboard entry
     password = "";
     showKeyboard = true;
     setupMode = true;
     wifiConfigured = false;
     
-    // Redraw password entry screen
     tft.fillScreen(TFT_BLACK);
     tft.setCursor(0, 0);
     tft.setTextSize(2);
