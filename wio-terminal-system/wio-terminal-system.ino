@@ -199,6 +199,47 @@ void drawWifiList() {
   tft.println("Right btn:Select  Left btn:Refresh");
 }
 
+void drawKeyboard() {
+  tft.setTextSize(1.5);
+  tft.fillRect(0, 80, 320, 160, TFT_BLACK);
+  
+  for (int row = 0; row < 4; row++) {
+    for (int col = 0; col < 10; col++) {
+      char key = keyboard[row][col];
+      
+      // Special keys display
+      String keyDisplay;
+      if (key == '<') keyDisplay = "DEL";
+      else if (key == '>') keyDisplay = "OK";
+      else if (key == '^') keyDisplay = shiftEnabled ? "ABC" : "abc";
+      else if (key == ' ') keyDisplay = "SPC";
+      else {
+        keyDisplay = String(key);
+        if (shiftEnabled && key >= 'a' && key <= 'z') {
+          keyDisplay.toUpperCase();
+        }
+      }
+      
+      if (row == kbRow && col == kbCol) {
+        tft.setTextColor(TFT_BLACK, TFT_WHITE);
+      } else {
+        tft.setTextColor(TFT_WHITE, TFT_BLACK);
+      }
+      
+      int x = col * 32;
+      int y = 80 + row * 40;
+      
+      tft.fillRect(x, y, 30, 36, (row == kbRow && col == kbCol) ? TFT_WHITE : TFT_BLACK);
+      tft.setCursor(x + 10, y + 12);
+      tft.print(keyDisplay);
+    }
+  }
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setCursor(0, 220);
+  tft.println("Right:Select  Left:Back");
+}
+
+
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
