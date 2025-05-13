@@ -45,6 +45,17 @@ typedef struct {
 } WiFiCredentials;
 FlashStorage(wifi_storage, WiFiCredentials);
 
+//Keyboard on terminal screen
+const char keyboard[4][10] = {
+  {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0'},
+  {'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'},
+  {'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ' '},
+  {'z', 'x', 'c', 'v', 'b', 'n', 'm', '<', '>', '^'}  
+};
+int kbRow = 0;
+int kbCol = 0;
+bool shiftEnabled = false;
+
 // WiFi + MQTT
 String ssid = "";
 String password_wifi = ""; 
