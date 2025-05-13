@@ -318,18 +318,45 @@ void connectToWifi() {
     mqttClient.setServer(mqttServer, mqttPort);
     mqttClient.setCallback(mqttCallback);
     reconnect();
+    
+    saveWifiConfig();
   } else {
     Serial.println("\nWiFi connection failed");
     tft.fillScreen(TFT_BLACK);
     tft.setCursor(0, 0);
     tft.println("WiFi connection failed");
-    tft.println("Press C to try again");
+    tft.println("Incorrect password");
+    tft.println("\nPress any button to retry");
     
+    // Wait for button press
+    while (digitalRead(BUTTON_A) == HIGH && 
+           digitalRead(BUTTON_B) == HIGH && 
+           digitalRead(BUTTON_C) == HIGH && 
+           digitalRead(BUTTON_PRESS) == HIGH) {
+      delay(100);
+    }
+    
+    // Reset password and go back to keyboard entry
+    password = "";
+    showKeyboard = true;
     setupMode = true;
     wifiConfigured = false;
-    delay(2000);
-    scanNetworks();
-    drawWifiList();
+    
+    // Redraw password entry screen
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.setTextSize(2);
+    tft.println("Enter password for:");
+    tft.println(ssid);
+    tft.println("\nPassword: ");
+    drawKeyboard();
+    
+    while (digitalRead(BUTTON_A) == LOW || 
+           digitalRead(BUTTON_B) == LOW || 
+           digitalRead(BUTTON_C) == LOW || 
+           digitalRead(BUTTON_PRESS) == LOW) {
+      delay(100);
+    }
   }
 }
 
