@@ -129,6 +129,35 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     }
   }
 }
+void scanNetworks() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.println("Scanning WiFi networks...");
+  
+  numNetworks = WiFi.scanNetworks();
+  if (numNetworks > MAX_NETWORKS) numNetworks = MAX_NETWORKS;
+  
+  for (int i = 0; i < numNetworks; i++) {
+    networkSSIDs[i] = WiFi.SSID(i);
+    networkRSSI[i] = WiFi.RSSI(i);
+  }
+  
+  for (int i = 0; i < numNetworks - 1; i++) {
+    for (int j = i + 1; j < numNetworks; j++) {
+      if (networkRSSI[i] < networkRSSI[j]) {
+        String tempSSID = networkSSIDs[i];
+        int tempRSSI = networkRSSI[i];
+        
+        networkSSIDs[i] = networkSSIDs[j];
+        networkRSSI[i] = networkRSSI[j];
+        
+        networkSSIDs[j] = tempSSID;
+        networkRSSI[j] = tempRSSI;
+      }
+    }
+  }
+  selectedNetwork = 0;
+}
 
 void setup() {
   Serial.begin(115200);
@@ -152,7 +181,6 @@ void setup() {
   tft.setCursor(0, 0);
   tft.println("Initializing...");
   delay(2000);
-  tft.fillScreen(TFT_BLACK);
 
   tft.print("Connecting to WiFi");
   WiFi.begin(ssid, password);
