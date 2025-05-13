@@ -27,6 +27,16 @@ Ultrasonic ultrasonic(ULTRASONIC_PIN);
 WiFiClient wifiClient;
 PubSubClient mqttClient(wifiClient);
 
+
+// WiFi Networks
+int numNetworks = 0;
+String networkSSIDs[MAX_NETWORKS];
+int networkRSSI[MAX_NETWORKS];
+int selectedNetwork = 0;
+String password = "";
+bool showKeyboard = false;
+int keyboardSelection = 0;
+
 // WiFi + MQTT
 const char* ssid = "wessam (2)";
 const char* password = "123456789"; 
