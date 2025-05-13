@@ -433,15 +433,15 @@ void setup() {
       }
       delay(100);
     }
-  }
-  if (!wifiConfigured) {
+  } else {
     scanNetworks();
     drawWifiList();
-  } else {
+  }
+  
+  if (!setupMode && wifiConfigured) {
     connectToWifi();
   }
 }
-
 void loop() {
   unsigned long currentMillis = millis();
 
