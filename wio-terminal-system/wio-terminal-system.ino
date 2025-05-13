@@ -453,16 +453,40 @@ void loop() {
           lastButtonDebounce = currentMillis;
         }
         else if (digitalRead(BUTTON_PRESS) == LOW || digitalRead(BUTTON_A) == LOW) {
-          ssid = networkSSIDs[selectedNetwork];
-          password = "";
-          showKeyboard = true;
-          tft.fillScreen(TFT_BLACK);
-          tft.setCursor(0, 0);
-          tft.setTextSize(2);
-          tft.println("Enter password for:");
-          tft.println(ssid);
-          tft.println("\nPassword: ");
-          drawKeyboard();
+          String selectedSSID = networkSSIDs[selectedNetwork];
+          
+          // Check if the selected network matches the previously saved one
+          WiFiCredentials savedConfig;
+          wifi_storage.read(savedConfig);
+          
+          if (savedConfig.valid && selectedSSID == String(savedConfig.ssid)) {
+            ssid = selectedSSID;
+            password_wifi = String(savedConfig.password);
+            
+            tft.fillScreen(TFT_BLACK);
+            tft.setCursor(0, 0);
+            tft.setTextSize(2);
+            tft.println("Using saved credentials for:");
+            tft.println(ssid);
+            tft.println("\nConnecting...");
+            delay(1000);
+            
+            showKeyboard = false;
+            setupMode = false;
+            wifiConfigured = true;
+            connectToWifi();
+          } else {
+            ssid = selectedSSID;
+            password = "";
+            showKeyboard = true;
+            tft.fillScreen(TFT_BLACK);
+            tft.setCursor(0, 0);
+            tft.setTextSize(2);
+            tft.println("Enter password for:");
+            tft.println(ssid);
+            tft.println("\nPassword: ");
+            drawKeyboard();
+          }
           lastButtonDebounce = currentMillis;
         }
         else if (digitalRead(BUTTON_C) == LOW) {
@@ -547,6 +571,7 @@ void loop() {
   } else {
     mqttClient.loop();
   }
+
 
   // Only proceed if monitoring is enabled
   if (monitoringEnabled && !awaitingAcknowledgment) {
