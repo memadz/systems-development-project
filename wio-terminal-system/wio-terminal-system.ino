@@ -458,8 +458,6 @@ void loop() {
     return; 
   }
   
-
-
   // Maintain MQTT connection
   if (!mqttClient.connected()) {
     if (currentMillis - lastReconnectAttempt > reconnectInterval) {
@@ -484,7 +482,7 @@ void loop() {
       bool motion = (distance > 0 && distance < motionThreshold);
       bool sound = (delta > spikeThreshold);
 
-      //Monitoring status and sensors data
+      // Monitoring status and sensors data
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
       const char* monitoringLabel = "Enabled";
@@ -541,11 +539,16 @@ void loop() {
     }
   }
 
-
   // If awaiting acknowledgment, beep every second
   if (awaitingAcknowledgment && (currentMillis - lastBeepTime >= beepInterval)) {
     tone(SPEAKER_PIN, 1000, 300); // Beep every second
     lastBeepTime = currentMillis;
   }
+    // If configuration button is pressed during normal operation
+  if (digitalRead(BUTTON_C) == LOW && (currentMillis - lastButtonDebounce > debounceDelay)) {
+    setupMode = true;
+    scanNetworks();
+    drawWifiList();
+    lastButtonDebounce = currentMillis;
+  }
 }
-
