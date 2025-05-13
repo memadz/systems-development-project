@@ -129,6 +129,7 @@
       Enable Email Alerts
     </label>
   </div>
+  <div class="card">
     <!-- Alerts -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
@@ -139,6 +140,7 @@
         [{{ alert.timestamp }}] - {{ alert.type.toUpperCase() }} DETECTED
       </li>
     </ul>
+  </div>
   </div>
 
   <script>
