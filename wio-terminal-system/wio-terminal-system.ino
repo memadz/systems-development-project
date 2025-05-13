@@ -319,7 +319,7 @@ void setup() {
   pinMode(BUTTON_RIGHT, INPUT_PULLUP);
   pinMode(BUTTON_PRESS, INPUT_PULLUP);
 
-  //Display on the Terminal screen
+  // Display on the Terminal screen
   tft.begin();
   tft.setRotation(3); 
   tft.fillScreen(TFT_BLACK);
@@ -329,27 +329,27 @@ void setup() {
   tft.println("Initializing...");
   delay(2000);
 
-  tft.print("Connecting to WiFi");
-  WiFi.begin(ssid, password);
-  Serial.print("Connecting to WiFi...");
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-    tft.print(".");
+  // Check for saved WiFi credentials
+  if (loadWifiConfig()) {
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.println("Found saved network:");
+    tft.println(ssid);
+    tft.println("\nPress Right btn to connect");
+    tft.println("Press Left btn for new setup");
+    
+    while (true) {
+      if (digitalRead(BUTTON_A) == LOW) {
+        wifiConfigured = true;
+        setupMode = false;
+        break;
+      }
+      if (digitalRead(BUTTON_C) == LOW) {
+        break;
+      }
+      delay(100);
+    }
   }
-  Serial.println("\nWiFi connected!");
-  tft.fillScreen(TFT_BLACK);
-  tft.setCursor(0, 0);
-  tft.printf("WiFi connected (%s)",WiFi.SSID().c_str());
-  delay(2000);
-  tft.fillScreen(TFT_BLACK);
-  Serial.print("IP Address: ");
-  Serial.println(WiFi.localIP());
-
-  mqttClient.setServer(mqttServer, mqttPort);
-  mqttClient.setCallback(mqttCallback);
-  mqttClient.subscribe("home/acknowledge");
-  mqttClient.subscribe("home/monitoring");
 }
 
 void loop() {
