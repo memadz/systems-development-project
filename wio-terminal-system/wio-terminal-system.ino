@@ -311,7 +311,6 @@ void connectToWifi() {
     tft.setCursor(0, 0);
     tft.printf("WiFi connected (%s)", WiFi.SSID().c_str());
     tft.setCursor(0, 40);
-    tft.printf("IP: %s", WiFi.localIP().toString().c_str());
     delay(2000);
     tft.fillScreen(TFT_BLACK);
     
