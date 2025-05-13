@@ -114,12 +114,13 @@
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
   </div>
-
+  <div class="card">
     <!-- Email Input -->
     <h2>Contact Email</h2>
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
     <button @click="saveEmail">Save Email</button>
     <p style="color: #00ffc3;">Saved email: {{ email }}</p>
+  </div>
         <!--Email Enable/Disable-->
     <h2>Email Alert Settings</h2>
     <label style="color: #fffb00;">
