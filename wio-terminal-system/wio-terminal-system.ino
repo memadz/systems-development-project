@@ -81,6 +81,8 @@ const unsigned long reconnectInterval = 5000; // Try reconnecting MQTT every 5s
 // Flags
 bool awaitingAcknowledgment = false;
 bool monitoringEnabled = true; // DEFAULT: system starts as enabled
+bool wifiConfigured = false;
+bool setupMode = true;
 
 void reconnect() {
   if (!mqttClient.connected()) {
