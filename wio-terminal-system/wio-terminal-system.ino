@@ -350,6 +350,12 @@ void setup() {
       delay(100);
     }
   }
+  if (!wifiConfigured) {
+    scanNetworks();
+    drawWifiList();
+  } else {
+    connectToWifi();
+  }
 }
 
 void loop() {
