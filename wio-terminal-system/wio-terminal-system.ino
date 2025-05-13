@@ -37,9 +37,17 @@ String password = "";
 bool showKeyboard = false;
 int keyboardSelection = 0;
 
+// Flash storage
+typedef struct {
+  char ssid[32];
+  char password[64];
+  bool valid;
+} WiFiCredentials;
+FlashStorage(wifi_storage, WiFiCredentials);
+
 // WiFi + MQTT
-const char* ssid = "wessam (2)";
-const char* password = "123456789"; 
+String ssid = "";
+String password_wifi = ""; 
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
