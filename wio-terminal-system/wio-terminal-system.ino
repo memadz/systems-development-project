@@ -361,6 +361,105 @@ void setup() {
 void loop() {
   unsigned long currentMillis = millis();
 
+  // WiFi selection and configuration
+  if (setupMode) {
+    if (currentMillis - lastButtonDebounce > debounceDelay) {
+      if (!showKeyboard) {
+        if (digitalRead(BUTTON_UP) == LOW) {
+          if (selectedNetwork > 0) {
+            selectedNetwork--;
+            drawWifiList();
+          }
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_DOWN) == LOW) {
+          if (selectedNetwork < numNetworks - 1) {
+            selectedNetwork++;
+            drawWifiList();
+          }
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_PRESS) == LOW || digitalRead(BUTTON_A) == LOW) {
+          ssid = networkSSIDs[selectedNetwork];
+          password = "";
+          showKeyboard = true;
+          tft.fillScreen(TFT_BLACK);
+          tft.setCursor(0, 0);
+          tft.setTextSize(2);
+          tft.println("Enter password for:");
+          tft.println(ssid);
+          tft.println("\nPassword: ");
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_C) == LOW) {
+          scanNetworks();
+          drawWifiList();
+          lastButtonDebounce = currentMillis;
+        }
+      } else {
+        if (digitalRead(BUTTON_UP) == LOW) {
+          kbRow = (kbRow > 0) ? kbRow - 1 : 3;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_DOWN) == LOW) {
+          kbRow = (kbRow < 3) ? kbRow + 1 : 0;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_LEFT) == LOW) {
+          kbCol = (kbCol > 0) ? kbCol - 1 : 9;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_RIGHT) == LOW) {
+          kbCol = (kbCol < 9) ? kbCol + 1 : 0;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_PRESS) == LOW || digitalRead(BUTTON_A) == LOW) {
+          char key = keyboard[kbRow][kbCol];
+          if (key == '<') {
+            if (password.length() > 0) {
+              password.remove(password.length() - 1);
+            }
+          } else if (key == '>') {
+            password_wifi = password;
+            showKeyboard = false;
+            setupMode = false;
+            wifiConfigured = true;
+            saveWifiConfig();
+            connectToWifi();
+          } else if (key == '^') {
+            shiftEnabled = !shiftEnabled;
+          } else {
+            if (shiftEnabled && key >= 'a' && key <= 'z') {
+              key = key - 32; // Convert to uppercase
+            }
+            password += key;
+          }
+          
+          tft.fillRect(0, 50, 320, 20, TFT_BLACK);
+          tft.setCursor(0, 50);
+          tft.print("Password: ");
+          tft.print(password);
+          
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_C) == LOW) {
+          showKeyboard = false;
+          drawWifiList();
+          lastButtonDebounce = currentMillis;
+        }
+      }
+    }
+    return; 
+  }
+  
+
+
   // Maintain MQTT connection
   if (!mqttClient.connected()) {
     if (currentMillis - lastReconnectAttempt > reconnectInterval) {
