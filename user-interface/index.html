@@ -177,7 +177,7 @@
                   this.currentIntrusion = alert;
                 }
               
-                // Send email using the saved email address
+              // Send email using the saved email address
                 if (this.email && this.emailAlertsEnabled) {
                   console.log('Sending email alert to:', this.email);
                   fetch('http://localhost:3000/send-alert', {
