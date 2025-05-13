@@ -147,12 +147,15 @@ void scanNetworks() {
   tft.setTextSize(2);
   tft.println("Scanning WiFi networks...");
   
-  numNetworks = WiFi.scanNetworks();
-  if (numNetworks > MAX_NETWORKS) numNetworks = MAX_NETWORKS;
+  int totalNetworks = WiFi.scanNetworks();
+  numNetworks = 0;
   
-  for (int i = 0; i < numNetworks; i++) {
-    networkSSIDs[i] = WiFi.SSID(i);
-    networkRSSI[i] = WiFi.RSSI(i);
+  for (int i = 0; i < totalNetworks && numNetworks < MAX_NETWORKS; i++) {
+    if (WiFi.SSID(i).length() > 0) {
+      networkSSIDs[numNetworks] = WiFi.SSID(i);
+      networkRSSI[numNetworks] = WiFi.RSSI(i);
+      numNetworks++;
+    }
   }
   
   for (int i = 0; i < numNetworks - 1; i++) {
