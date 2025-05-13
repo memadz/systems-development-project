@@ -5,6 +5,16 @@
 #include <TFT_eSPI.h> 
 #include <FlashStorage_SAMD.h>
 
+// Button pins for Wio Terminal
+#define BUTTON_A WIO_KEY_A      // Left button
+#define BUTTON_B WIO_KEY_B      // Middle button
+#define BUTTON_C WIO_KEY_C      // Right button
+#define BUTTON_UP WIO_5S_UP     // Joystick up
+#define BUTTON_DOWN WIO_5S_DOWN // Joystick down
+#define BUTTON_LEFT WIO_5S_LEFT // Joystick left
+#define BUTTON_RIGHT WIO_5S_RIGHT // Joystick right
+#define BUTTON_PRESS WIO_5S_PRESS // Joystick press
+
 #define LED_PIN 4
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
