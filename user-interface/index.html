@@ -103,6 +103,7 @@
     <h1>Home Monitoring System</h1>
   </div>
     <!-- Monitoring Control -->
+  <div class="card">
     <h2>Monitoring Control</h2>
     <p style="color: #ff790b;">
       Status: <strong :class="monitoringEnabled ? 'status-enabled' : 'status-disabled'">
@@ -112,6 +113,7 @@
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
+  </div>
     <!-- Email Input -->
     <h2>Contact Email</h2>
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
