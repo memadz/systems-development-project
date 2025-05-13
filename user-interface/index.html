@@ -121,12 +121,14 @@
     <button @click="saveEmail">Save Email</button>
     <p style="color: #00ffc3;">Saved email: {{ email }}</p>
   </div>
+  <div class="card">
         <!--Email Enable/Disable-->
     <h2>Email Alert Settings</h2>
     <label style="color: #fffb00;">
       <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
       Enable Email Alerts
     </label>
+  </div>
     <!-- Alerts -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
