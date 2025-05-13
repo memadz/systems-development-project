@@ -78,6 +78,10 @@ const unsigned long beepInterval = 1000; // Beep every 1 second
 unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000; // Try reconnecting MQTT every 5s
 
+unsigned long lastButtonDebounce = 0;
+const unsigned long debounceDelay = 200; // Debounce time for buttons
+
+
 // Flags
 bool awaitingAcknowledgment = false;
 bool monitoringEnabled = true; // DEFAULT: system starts as enabled
