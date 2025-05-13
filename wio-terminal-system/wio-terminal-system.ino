@@ -207,7 +207,6 @@ void drawKeyboard() {
     for (int col = 0; col < 10; col++) {
       char key = keyboard[row][col];
       
-      // Special keys display
       String keyDisplay;
       if (key == '<') keyDisplay = "DEL";
       else if (key == '>') keyDisplay = "OK";
@@ -239,6 +238,21 @@ void drawKeyboard() {
   tft.println("Right:Select  Left:Back");
 }
 
+bool loadWifiConfig() {
+  WiFiCredentials config;
+  wifi_storage.read(config);
+
+  if (config.valid) {
+    ssid = String(config.ssid);
+    password_wifi = String(config.password);
+  
+    Serial.println("Loaded WiFi config");
+    Serial.print("SSID: ");
+    Serial.println(ssid);
+    return true;
+  }
+  return false;
+}
 
 void setup() {
   Serial.begin(115200);
