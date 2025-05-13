@@ -264,6 +264,17 @@ void drawKeyboard() {
   }
 }
 
+void saveWifiConfig() {
+  WiFiCredentials config;
+  
+  config.valid = true;
+  ssid.toCharArray(config.ssid, sizeof(config.ssid));
+  password_wifi.toCharArray(config.password, sizeof(config.password));
+  
+  wifi_storage.write(config);
+  Serial.println("Saved WiFi config");
+}
+
 bool loadWifiConfig() {
   WiFiCredentials config;
   wifi_storage.read(config);
