@@ -105,15 +105,18 @@
     <!-- Monitoring Control -->
   <div class="card">
     <h2>Monitoring Control</h2>
+  </div>
+  <div class="card">
     <p style="color: #ff790b;">
       Status: <strong :class="monitoringEnabled ? 'status-enabled' : 'status-disabled'">
         {{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}
       </strong>
     </p>
+  </div>
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
-  </div>
+  
     <!-- Email Input -->
     <h2>Contact Email</h2>
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
