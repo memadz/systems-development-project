@@ -115,7 +115,16 @@
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
   </div>
+      <!-- Sensitivity configuration -->
   <div class="card">
+    <h2>Configure Sensitivity</h2>
+      <label style="color: #00ffd5;">Motion Sensitivity (cm):</label><br>
+      <input type="number" v-model="motionSensitivity" /><br><br>
+      <label style="color: #00ffd5;">Sound Sensitivity (threshold):</label><br>
+      <input type="number" v-model="soundSensitivity" /><br><br>
+      <button @click="sendSensitivitySettings">Save Sensitivity Settings</button>
+    </div>
+    <div class="card">
     <!-- Email Input -->
     <h2>Contact Email</h2>
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
@@ -157,6 +166,8 @@
           email: '',
           emailInput: '',
           emailAlertsEnabled: true,
+          motionSensitivity: 100,
+          soundSensitivity: 10,
         };
       },
       methods: {
@@ -228,8 +239,22 @@
           } else {
             console.warn('MQTT not connected.');
           }
+        },
+
+        sendSensitivitySettings() {
+          if (this.client && this.client.connected) {
+            const payload = JSON.stringify({
+              motion: this.motionSensitivity,
+              sound: this.soundSensitivity
+            });
+            this.client.publish('home/settings', payload);
+            console.log('Sensitivity settings sent:', payload);
+    } else {
+      console.warn('MQTT not connected.');
+          }
         }
       },
+      
       mounted() {
         this.connectMQTT();
         const savedEmail = localStorage.getItem('email');

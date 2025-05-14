@@ -22,6 +22,7 @@ const int mqttPort = 1883;
 
 // Motion/Sound Detection
 long motionThreshold = 100; // cm (default)
+
 const float alpha = 0.95;    // smoothing factor
 int soundBaseline = 0;
 int spikeThreshold = 10;     // default
