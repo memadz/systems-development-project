@@ -2,21 +2,67 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <Ultrasonic.h>
-#include <TFT_eSPI.h>
+#include <TFT_eSPI.h> 
+#include <FlashStorage_SAMD.h>
+
+// Button pins for Wio Terminal
+#define BUTTON_A WIO_KEY_A      // Left button
+#define BUTTON_B WIO_KEY_B      // Middle button
+#define BUTTON_C WIO_KEY_C      // Right button
+#define BUTTON_UP WIO_5S_UP     // Joystick up
+#define BUTTON_DOWN WIO_5S_DOWN // Joystick down
+#define BUTTON_LEFT WIO_5S_LEFT // Joystick left
+#define BUTTON_RIGHT WIO_5S_RIGHT // Joystick right
+#define BUTTON_PRESS WIO_5S_PRESS // Joystick press
 
 #define LED_PIN 4
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
 #define ULTRASONIC_PIN 2
+#define MAX_NETWORKS 10
+#define CONFIG_FILE 0 
 
 TFT_eSPI tft;
 Ultrasonic ultrasonic(ULTRASONIC_PIN);
 WiFiClient wifiClient;
 PubSubClient mqttClient(wifiClient);
 
+
+// WiFi Networks
+int numNetworks = 0;
+String networkSSIDs[MAX_NETWORKS];
+int networkRSSI[MAX_NETWORKS];
+int selectedNetwork = 0;
+String password = "";
+int keyboardSelection = 0;
+
+// Flash storage
+typedef struct {
+  char ssid[32];
+  char password[64];
+  bool valid;
+} WiFiCredentials;
+FlashStorage(wifi_storage, WiFiCredentials);
+
+const char keyboard[4][10] = {
+  {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0'},
+  {'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'},
+  {'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ' '},
+  {'z', 'x', 'c', 'v', 'b', 'n', 'm', '<', '>', '^'}  
+};
+const char symbolsKeyboard[4][10] = {
+  {'!', '@', '#', '$', '%', '^', '&', '*', '(', ')'},
+  {'-', '_', '=', '+', '[', ']', '{', '}', '|', '\\'},
+  {':', ';', '"', '\'', ',', '.', '/', '?', '~', '`'},
+  {'ä', 'ö', 'å', 'æ', 'ˆ', '˜', 'µ ', '<', '>', '^'}
+};
+int kbRow = 0;
+int kbCol = 0;
+
+
 // WiFi + MQTT
-const char* ssid = "wessam (2)";
-const char* password = "123456789";
+String ssid = "";
+String password_wifi = ""; 
 const char* mqttServer = "test.mosquitto.org";
 const int mqttPort = 1883;
 
@@ -37,9 +83,18 @@ const unsigned long beepInterval = 1000;  // Beep every 1 second
 unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000;  // Try reconnecting MQTT every 5s
 
+unsigned long lastButtonDebounce = 0;
+const unsigned long debounceDelay = 200; // Debounce time for buttons
+
+
 // Flags
 bool awaitingAcknowledgment = false;
-bool monitoringEnabled = true;  // DEFAULT: system starts as enabled
+bool monitoringEnabled = true; // DEFAULT: system starts as enabled
+bool wifiConfigured = false;
+bool setupMode = true;
+bool showKeyboard = false;
+bool shiftEnabled = false;
+bool useSymbolsKeyboard = false;
 
 void reconnect() {
   if (!mqttClient.connected()) {
@@ -107,12 +162,260 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   }
 }
 
+// Scan for available WiFi networks
+void scanNetworks() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.setTextSize(2);
+  tft.println("Scanning WiFi networks...");
+  
+  int totalNetworks = WiFi.scanNetworks();
+  numNetworks = 0;
+  
+  for (int i = 0; i < totalNetworks && numNetworks < MAX_NETWORKS; i++) {
+    if (WiFi.SSID(i).length() > 0) {
+      networkSSIDs[numNetworks] = WiFi.SSID(i);
+      networkRSSI[numNetworks] = WiFi.RSSI(i);
+      numNetworks++;
+    }
+  }
+  for (int i = 0; i < numNetworks - 1; i++) {
+    for (int j = i + 1; j < numNetworks; j++) {
+      if (networkRSSI[i] < networkRSSI[j]) {
+        String tempSSID = networkSSIDs[i];
+        int tempRSSI = networkRSSI[i];
+        
+        networkSSIDs[i] = networkSSIDs[j];
+        networkRSSI[i] = networkRSSI[j];
+        
+        networkSSIDs[j] = tempSSID;
+        networkRSSI[j] = tempRSSI;
+      }
+    }
+  }
+  selectedNetwork = 0;
+}
+
+// Display the available Wifi Networks
+void drawWifiList() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.setTextSize(2);
+  tft.println("Available WiFi Networks:");
+
+  for (int i = 0; i < numNetworks; i++) {
+    if (i == selectedNetwork) {
+      tft.setTextColor(TFT_BLACK, TFT_WHITE);
+    } else {
+      tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    }
+
+    // Calculate signal strength indicator
+    int signal = 0;
+    if (networkRSSI[i] > -50) signal = 4;
+    else if (networkRSSI[i] > -65) signal = 3;
+    else if (networkRSSI[i] > -75) signal = 2;
+    else if (networkRSSI[i] > -85) signal = 1;
+    
+    String signalStr;
+    for (int s = 0; s < signal; s++) {
+      signalStr += "*";
+    }
+    
+    // Truncate long SSIDs
+    String displaySSID = networkSSIDs[i];
+    if (displaySSID.length() > 15) {
+      displaySSID = displaySSID.substring(0, 12) + "...";
+    }
+
+    while (displaySSID.length() < 16) {
+      displaySSID += " ";
+    }
+    tft.println(displaySSID + " " + signalStr);
+  }
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setCursor(0, 220);
+  tft.setTextSize(1.5);
+  tft.println("Right btn:Select  Left btn:Refresh");
+  tft.setTextSize(1.5);
+}
+
+void drawKeyboard() {
+  tft.setTextSize(2);
+  tft.fillRect(0, 80, 320, 160, TFT_BLACK);
+
+  const char (*activeKeyboard)[10] = useSymbolsKeyboard ? symbolsKeyboard : keyboard;
+  
+  for (int row = 0; row < 4; row++) {
+    for (int col = 0; col < 10; col++) {
+      char key = activeKeyboard[row][col];
+      
+      String keyDisplay;
+      tft.setTextSize(1.5);
+
+      if (key == '<') keyDisplay = "DEL";
+      else if (key == '>') keyDisplay = "OK";
+      else if (key == '^') {
+        if (useSymbolsKeyboard) {
+          keyDisplay = "^";
+        } else {
+          keyDisplay = shiftEnabled ? "ABC" : "abc";
+        }
+      }
+      else if (key == ' ') keyDisplay = "SPC";
+      else {
+        keyDisplay = String(key);
+        tft.setTextSize(1.5);
+        if (!useSymbolsKeyboard && shiftEnabled && key >= 'a' && key <= 'z') {
+          keyDisplay.toUpperCase();
+        }
+      }
+      
+      if (row == kbRow && col == kbCol) {
+        tft.setTextColor(TFT_BLACK, TFT_WHITE);
+      } else {
+        tft.setTextColor(TFT_WHITE, TFT_BLACK);
+      }
+      
+      int x = col * 32;
+      int y = 80 + row * 40;
+      
+      tft.fillRect(x, y, 30, 36, (row == kbRow && col == kbCol) ? TFT_WHITE : TFT_BLACK);
+      tft.setCursor(x + 10, y + 12);
+      tft.print(keyDisplay);
+      tft.setTextSize(2);
+
+    }
+  }
+}
+// Save the WiFi credentials
+void saveWifiConfig() {
+  WiFiCredentials config;
+  
+  config.valid = true;
+  ssid.toCharArray(config.ssid, sizeof(config.ssid));
+  password_wifi.toCharArray(config.password, sizeof(config.password));
+  
+  wifi_storage.write(config);
+  Serial.println("Saved WiFi config");
+}
+
+bool loadWifiConfig() {
+  WiFiCredentials config;
+  wifi_storage.read(config);
+
+  if (config.valid) {
+    ssid = String(config.ssid);
+    password_wifi = String(config.password);
+  
+    Serial.println("Loaded WiFi config");
+    Serial.print("SSID: ");
+    Serial.println(ssid);
+    
+    int availableNetworks = WiFi.scanNetworks();
+    bool networkFound = false;
+    
+    for (int i = 0; i < availableNetworks; i++) {
+      if (WiFi.SSID(i) == ssid && WiFi.SSID(i).length() > 0) {
+        networkFound = true;
+        break;
+      }
+    }
+    
+    if (!networkFound) {
+      Serial.println("Saved network not found in available networks");
+      return false;
+    }
+    
+    return true;
+  }
+  return false;
+}
+
+// Connect to WiFi and initialize MQTT
+void connectToWifi() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, 0);
+  tft.println("Connecting to WiFi...");
+  tft.println(ssid);
+  
+  WiFi.begin(ssid.c_str(), password_wifi.c_str());
+  
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+    delay(500);
+    tft.print(".");
+    Serial.print(".");
+    attempts++;
+  }
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\nWiFi connected!");
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.printf("WiFi connected (%s)", WiFi.SSID().c_str());
+    tft.setCursor(0, 40);
+    delay(2000);
+    tft.fillScreen(TFT_BLACK);
+    
+    mqttClient.setServer(mqttServer, mqttPort);
+    mqttClient.setCallback(mqttCallback);
+    reconnect();
+    
+    // Only save WiFi config if connection is successful
+    saveWifiConfig();
+  }
+   else {
+    Serial.println("\nWiFi connection failed");
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.println("WiFi connection failed");
+    tft.println("Incorrect password");
+    tft.println("\nPress any button to retry");
+    
+    // Wait for button press
+    while (digitalRead(BUTTON_A) == HIGH && 
+           digitalRead(BUTTON_B) == HIGH && 
+           digitalRead(BUTTON_C) == HIGH && 
+           digitalRead(BUTTON_PRESS) == HIGH) {
+      delay(100);
+    }
+    
+    password = "";
+    showKeyboard = true;
+    setupMode = true;
+    wifiConfigured = false;
+    
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.setTextSize(2);
+    tft.println("Enter password for:");
+    tft.println(ssid);
+    tft.println("\nPassword: ");
+    drawKeyboard();
+    
+    while (digitalRead(BUTTON_A) == LOW || 
+           digitalRead(BUTTON_B) == LOW || 
+           digitalRead(BUTTON_C) == LOW || 
+           digitalRead(BUTTON_PRESS) == LOW) {
+      delay(100);
+    }
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
   pinMode(SPEAKER_PIN, OUTPUT);
+  pinMode(BUTTON_A, INPUT_PULLUP);
+  pinMode(BUTTON_B, INPUT_PULLUP);
+  pinMode(BUTTON_C, INPUT_PULLUP);
+  pinMode(BUTTON_UP, INPUT_PULLUP);
+  pinMode(BUTTON_DOWN, INPUT_PULLUP);
+  pinMode(BUTTON_LEFT, INPUT_PULLUP);
+  pinMode(BUTTON_RIGHT, INPUT_PULLUP);
+  pinMode(BUTTON_PRESS, INPUT_PULLUP);
 
-  //Display on the Terminal screen
+  // Display on the Terminal screen
   tft.begin();
   tft.setRotation(3);
   tft.fillScreen(TFT_BLACK);
@@ -121,15 +424,34 @@ void setup() {
   tft.setCursor(0, 0);
   tft.println("Initializing...");
   delay(2000);
-  tft.fillScreen(TFT_BLACK);
 
-  tft.print("Connecting to WiFi");
-  WiFi.begin(ssid, password);
-  Serial.print("Connecting to WiFi...");
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-    tft.print(".");
+  // Check for saved WiFi credentials
+  if (loadWifiConfig()) {
+    tft.fillScreen(TFT_BLACK);
+    tft.setCursor(0, 0);
+    tft.println("Found saved network:");
+    tft.println(ssid);
+    tft.println("\nPress Right btn to connect");
+    tft.println("Press Left btn for new setup");
+    
+    while (true) {
+      if (digitalRead(BUTTON_A) == LOW) {
+        wifiConfigured = true;
+        setupMode = false;
+        break;
+      }
+      if (digitalRead(BUTTON_C) == LOW) {
+        break;
+      }
+      delay(100);
+    }
+  } else {
+    scanNetworks();
+    drawWifiList();
+  }
+  
+  if (!setupMode && wifiConfigured) {
+    connectToWifi();
   }
 
   Serial.println("\nWiFi connected!");
@@ -147,10 +469,137 @@ void setup() {
   mqttClient.subscribe("home/monitoring");
   mqttClient.subscribe("home/settings");
 }
-
 void loop() {
   unsigned long currentMillis = millis();
 
+  // WiFi selection and configuration
+  if (setupMode) {
+    if (currentMillis - lastButtonDebounce > debounceDelay) {
+      if (!showKeyboard) {
+        if (digitalRead(BUTTON_UP) == LOW) {
+          if (selectedNetwork > 0) {
+            selectedNetwork--;
+            drawWifiList();
+          }
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_DOWN) == LOW) {
+          if (selectedNetwork < numNetworks - 1) {
+            selectedNetwork++;
+            drawWifiList();
+          }
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_PRESS) == LOW || digitalRead(BUTTON_A) == LOW) {
+          String selectedSSID = networkSSIDs[selectedNetwork];
+          
+          // Check if the selected network matches the previously saved one
+          WiFiCredentials savedConfig;
+          wifi_storage.read(savedConfig);
+          
+          if (savedConfig.valid && selectedSSID == String(savedConfig.ssid)) {
+            ssid = selectedSSID;
+            password_wifi = String(savedConfig.password);
+            
+            tft.fillScreen(TFT_BLACK);
+            tft.setCursor(0, 0);
+            tft.setTextSize(2);
+            tft.println("Using saved credentials for:");
+            tft.println(ssid);
+            tft.println("\nConnecting...");
+            delay(1000);
+            
+            showKeyboard = false;
+            setupMode = false;
+            wifiConfigured = true;
+            connectToWifi();
+          } else {
+            ssid = selectedSSID;
+            password = "";
+            showKeyboard = true;
+            tft.fillScreen(TFT_BLACK);
+            tft.setCursor(0, 0);
+            tft.setTextSize(2);
+            tft.println("Enter password for:");
+            tft.println(ssid);
+            tft.println("\nPassword: ");
+            drawKeyboard();
+          }
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_C) == LOW) {
+          scanNetworks();
+          drawWifiList();
+          lastButtonDebounce = currentMillis;
+        }
+      } else {
+        if (digitalRead(BUTTON_UP) == LOW) {
+          kbRow = (kbRow > 0) ? kbRow - 1 : 3;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_DOWN) == LOW) {
+          kbRow = (kbRow < 3) ? kbRow + 1 : 0;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_LEFT) == LOW) {
+          kbCol = (kbCol > 0) ? kbCol - 1 : 9;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_RIGHT) == LOW) {
+          kbCol = (kbCol < 9) ? kbCol + 1 : 0;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_B) == LOW) {
+          // Toggle between normal keyboard and symbols keyboard
+          useSymbolsKeyboard = !useSymbolsKeyboard;
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_PRESS) == LOW || digitalRead(BUTTON_A) == LOW) {
+          char key = useSymbolsKeyboard ? symbolsKeyboard[kbRow][kbCol] : keyboard[kbRow][kbCol];
+          if (key == '<') {
+            if (password.length() > 0) {
+              password.remove(password.length() - 1);
+            }
+          }
+          else if (key == '>') {
+            password_wifi = password;
+            showKeyboard = false;
+            setupMode = false;
+            wifiConfigured = true;
+            saveWifiConfig();
+            connectToWifi();
+          } else if (key == '^') {
+            shiftEnabled = !shiftEnabled;
+          } else {
+            if (shiftEnabled && key >= 'a' && key <= 'z') {
+              key = key - 32; // Convert to uppercase
+            }
+            password += key;
+          }
+          
+          tft.fillRect(0, 50, 320, 20, TFT_BLACK);
+          tft.setCursor(0, 50);
+          tft.print("Password: ");
+          tft.print(password);
+          
+          drawKeyboard();
+          lastButtonDebounce = currentMillis;
+        }
+        else if (digitalRead(BUTTON_C) == LOW) {
+          showKeyboard = false;
+          drawWifiList();
+          lastButtonDebounce = currentMillis;
+        }
+      }
+    }
+    return; 
+  }
+  
   // Maintain MQTT connection
   if (!mqttClient.connected()) {
     if (currentMillis - lastReconnectAttempt > reconnectInterval) {
@@ -160,6 +609,8 @@ void loop() {
   } else {
     mqttClient.loop();
   }
+
+
   // Only proceed if monitoring is enabled
 
   if (monitoringEnabled && !awaitingAcknowledgment) {
@@ -174,8 +625,8 @@ void loop() {
       bool motion = (distance > 0 && distance < motionThreshold);
       bool sound = (delta > spikeThreshold);
 
-      //Monitoring status and sensors data
-      tft.fillScreen(TFT_BLACK);
+      // Monitoring status and sensors data
+      tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
       const char* monitoringLabel = "Enabled";
       if (motion || sound) {
@@ -227,10 +678,17 @@ void loop() {
       }
     }
   }
-  
+
   // If awaiting acknowledgment, beep every second
   if (awaitingAcknowledgment && (currentMillis - lastBeepTime >= beepInterval)) {
     tone(SPEAKER_PIN, 1000, 300);
     lastBeepTime = currentMillis;
+  }
+    // If configuration button is pressed during normal operation
+  if (digitalRead(BUTTON_C) == LOW && (currentMillis - lastButtonDebounce > debounceDelay)) {
+    setupMode = true;
+    scanNetworks();
+    drawWifiList();
+    lastButtonDebounce = currentMillis;
   }
 }

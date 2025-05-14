@@ -90,6 +90,13 @@
       box-shadow: 0 4px 12px #0000006c;
     }
   
+      input[type="email"], input[type="text"], input[type="password"] {
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: none;
+      margin-bottom: 0.5rem;
+      width: 80%;
+    }
     @keyframes flash {
       0%   { opacity: 1; }
       50%  { opacity: 0.4; }
@@ -100,6 +107,25 @@
 <body>
   <div class="overlay"></div>
   <div id="app">
+    <div class="card" v-if="!authenticated">
+      <h2>{{ showLogin ? 'Login' : 'Register' }}</h2>
+      
+      <form @submit.prevent="showLogin ? login() : register()">
+        <input type="text" v-model="regUsername" placeholder="Username" required />
+        <input type="password" v-model="regPassword" placeholder="Password" required />
+        <button type="submit">{{ showLogin ? 'Login' : 'Register' }}</button>
+      </form>
+      
+      <p style="color: #0fdfff;">{{ registerMessage }}</p>
+    
+      <p style="color: #ffffff;">
+        {{ showLogin ? "Don't have an account?" : "Already have an account?" }}
+        <button @click="showLogin = !showLogin" style="background: none; border: none; color: #5fdcf5; text-decoration: underline; cursor: pointer;">
+          {{ showLogin ? 'Register here' : 'Login here' }}
+        </button>
+      </p>
+    </div>
+    <div v-if="authenticated">
   <div class="card">
     <h1>Home Monitoring System</h1>
   </div>
@@ -159,6 +185,11 @@
     createApp({
       data() {
         return {
+          showLogin: true,
+          authenticated: false,
+          regUsername: '',
+          regPassword: '',
+          registerMessage: '',
           alerts: [],
           client: null,
           monitoringEnabled: false,
@@ -171,6 +202,35 @@
         };
       },
       methods: {
+        async login() {
+          try {
+            const res = await fetch('http://localhost:3000/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: this.regUsername, password: this.regPassword })
+            });
+            const message = await res.text();
+            this.registerMessage = message;
+            if (res.ok) {
+              this.authenticated = true;
+            }
+          } catch (err) {
+            this.registerMessage = 'Login failed.';
+          }
+        },
+        async register() {
+          try {
+            const res = await fetch('http://localhost:3000/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: this.regUsername, password: this.regPassword })
+            });
+            const message = await res.text();
+            this.registerMessage = message;
+          } catch (err) {
+            this.registerMessage = 'Registration failed.';
+          }
+        },
         saveEmail() {
           this.email = this.emailInput;
           localStorage.setItem('email', this.email);
@@ -269,5 +329,6 @@
       }
     }).mount('#app');
   </script>
+</div>
 </body>
 </html>

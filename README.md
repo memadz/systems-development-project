@@ -7,7 +7,7 @@ Home Monitoring System
 The home monitoring system is a lightweight, modular solution designed to detect intrusions using motion and sound sensors. It is intended for small indoor spaces such as rooms or small offices and provides real-time alerts to users via a web-based interface.
 
 ## Installation
-Install following libraries,  <rpcWiFi.h> ,<PubSubClient.h> ,<ArduinoJson.h>,<Ultrasonic.h>, <TFT_eSPI.h>.
+Install following libraries,  <rpcWiFi.h> ,<PubSubClient.h> ,<ArduinoJson.h>,<Ultrasonic.h>, <TFT_eSPI.h>, <FlashStorage_SAMD.h>.
 Run wioterminal.ino and connect all the sensors below.
 
  Ports (Wio Terminal)
@@ -32,7 +32,8 @@ Libraries Required
 - Grove Ultrasonic Ranger
 - ArduinoJson (for MQTT config parsing)
 - PubSubClient (for MQTT communication)
-- Seeed Arduino rpcUnified for networking
+- Seeed Arduino rpcUnified (for networking)
+- FlashStorage_SAMD (to store and retrieve data using the non-volatile flash memory)
 - Seeed Arduino LCD (Requires uncommenting `#include <User_Setups/Setup500_Seeed_Wio_Terminal.h>`
 and commenting `//#include <User_Setups/Setup666_XIAO_ILI9341.h>` in Documents/Arduino/libraries/Seeed_Arduino_LCD/User_Setup_Select.h)
 
