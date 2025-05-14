@@ -29,17 +29,17 @@ int spikeThreshold = 10;     // default
 
 // Timing
 unsigned long lastSensorReadTime = 0;
-const unsigned long sensorInterval = 500;
+const unsigned long sensorInterval = 500;  // Sensor read every 500ms
 
 unsigned long lastBeepTime = 0;
-const unsigned long beepInterval = 1000;
+const unsigned long beepInterval = 1000;  // Beep every 1 second
 
 unsigned long lastReconnectAttempt = 0;
-const unsigned long reconnectInterval = 5000;
+const unsigned long reconnectInterval = 5000;  // Try reconnecting MQTT every 5s
 
 // Flags
 bool awaitingAcknowledgment = false;
-bool monitoringEnabled = true;
+bool monitoringEnabled = true;  // DEFAULT: system starts as enabled
 
 void reconnect() {
   if (!mqttClient.connected()) {
@@ -56,7 +56,7 @@ void reconnect() {
 }
 
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
-  payload[length] = '\0';
+  payload[length] = '\0';  // Ensure the message is null-terminated
   String message = String((char*)payload);
 
   Serial.print("Message arrived [");
@@ -80,6 +80,8 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       tft.fillScreen(TFT_BLACK);
       tft.setCursor(0, 0);
       tft.println("Monitoring: Disabled");
+
+      // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
       noTone(SPEAKER_PIN);
       awaitingAcknowledgment = false;
@@ -110,6 +112,7 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   pinMode(SPEAKER_PIN, OUTPUT);
 
+  //Display on the Terminal screen
   tft.begin();
   tft.setRotation(3);
   tft.fillScreen(TFT_BLACK);
@@ -148,6 +151,7 @@ void setup() {
 void loop() {
   unsigned long currentMillis = millis();
 
+  // Maintain MQTT connection
   if (!mqttClient.connected()) {
     if (currentMillis - lastReconnectAttempt > reconnectInterval) {
       lastReconnectAttempt = currentMillis;
@@ -156,6 +160,7 @@ void loop() {
   } else {
     mqttClient.loop();
   }
+  // Only proceed if monitoring is enabled
 
   if (monitoringEnabled && !awaitingAcknowledgment) {
     if (currentMillis - lastSensorReadTime >= sensorInterval) {
@@ -169,6 +174,7 @@ void loop() {
       bool motion = (distance > 0 && distance < motionThreshold);
       bool sound = (delta > spikeThreshold);
 
+      //Monitoring status and sensors data
       tft.fillScreen(TFT_BLACK);
       tft.setCursor(0, 0);
       const char* monitoringLabel = "Enabled";
@@ -202,12 +208,14 @@ void loop() {
         else if (motion) Serial.println("MOTION");
         else Serial.println("SOUND");
 
+        // Turn on LED and send alert
         digitalWrite(LED_PIN, HIGH);
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
           tone(SPEAKER_PIN, 1000, 300);
         }
 
+        // Send alert message
         StaticJsonDocument<100> doc;
         doc["type"] = motion && sound ? "motion+sound" : (motion ? "motion" : "sound");
         char buffer[128];
@@ -219,7 +227,8 @@ void loop() {
       }
     }
   }
-
+  
+  // If awaiting acknowledgment, beep every second
   if (awaitingAcknowledgment && (currentMillis - lastBeepTime >= beepInterval)) {
     tone(SPEAKER_PIN, 1000, 300);
     lastBeepTime = currentMillis;
