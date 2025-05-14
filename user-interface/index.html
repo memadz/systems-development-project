@@ -90,6 +90,13 @@
       box-shadow: 0 4px 12px #0000006c;
     }
   
+      input[type="email"], input[type="text"], input[type="password"] {
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: none;
+      margin-bottom: 0.5rem;
+      width: 80%;
+    }
     @keyframes flash {
       0%   { opacity: 1; }
       50%  { opacity: 0.4; }
@@ -100,6 +107,18 @@
 <body>
   <div class="overlay"></div>
   <div id="app">
+  <div v-if="!authenticated">
+  <div class="card">
+      <h2>Register</h2>
+      <form @submit.prevent="register">
+        <input type="text" v-model="regUsername" placeholder="Username" required />
+        <input type="password" v-model="regPassword" placeholder="Password" required />
+        <button type="submit">Register</button>
+      </form>
+      <p style="color: #0fdfff;">{{ registerMessage }}</p>
+      </div>
+    </div>
+    <div v-else>
   <div class="card">
     <h1>Home Monitoring System</h1>
   </div>
@@ -150,6 +169,10 @@
     createApp({
       data() {
         return {
+          authenticated: false,
+          regUsername: '',
+          regPassword: '',
+          registerMessage: '',
           alerts: [],
           client: null,
           monitoringEnabled: false,
@@ -160,6 +183,19 @@
         };
       },
       methods: {
+        async register() {
+          try {
+            const res = await fetch('http://localhost:3000/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: this.regUsername, password: this.regPassword })
+            });
+            const message = await res.text();
+            this.registerMessage = message;
+          } catch (err) {
+            this.registerMessage = 'Registration failed.';
+          }
+        },
         saveEmail() {
           this.email = this.emailInput;
           localStorage.setItem('email', this.email);
@@ -244,5 +280,6 @@
       }
     }).mount('#app');
   </script>
+</div>
 </body>
 </html>
