@@ -55,6 +55,21 @@ app.post('/register', async (req, res) => {
   res.send('User registered successfully.');
 });
 
+// User Login Endpoint
+app.post('/login', async (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) return res.status(400).send('Username and password are required.');
+
+  const users = loadUsers();
+  const user = users[username];
+  if (!user) return res.status(401).send('Invalid username or password.');
+
+  const valid = await bcrypt.compare(password, user.passwordHash);
+  if (!valid) return res.status(401).send('Invalid username or password.');
+
+  res.send('Login successful.');
+});
+
 // Alert Email Endpoint
 app.post('/send-alert', (req, res) => {
   const { to, subject, text } = req.body;
@@ -73,7 +88,7 @@ app.post('/send-alert', (req, res) => {
 });
 
 app.get('/', (req, res) => {
-  res.send('Email server with registration is running!');
+  res.send('Server is running!');
 });
 
 const PORT = process.env.PORT || 3000;
