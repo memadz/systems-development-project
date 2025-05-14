@@ -241,8 +241,17 @@
           });
         },
         saveEmailAlertSetting() {
-          localStorage.setItem('emailAlertsEnabled', this.emailAlertsEnabled);
-          console.log('Email alert setting saved:', this.emailAlertsEnabled);
+          fetch('http://localhost:3000/set-email-alerts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: this.regUsername,
+              enabled: this.emailAlertsEnabled
+            })
+          })
+          .then(res => res.text())
+          .then(data => console.log('Email alert preference updated:', data))
+          .catch(err => console.error('Failed to update alert preference:', err));
         },
         acknowledgeAlert() {
           if (this.client && this.client.connected) {
