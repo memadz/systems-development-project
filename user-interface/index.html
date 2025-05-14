@@ -6,66 +6,142 @@
   <title>Home Monitoring UI</title>
   <script src="https://unpkg.com/vue@3"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: sans-serif; padding: 2rem; }
-    .alert { color: red; font-weight: bold; }
+    
+    body {
+      position: relative;
+      font-family: 'Poppins', sans-serif;
+      color: #ffffff;
+      padding: 2rem;
+      line-height: 1.6;
+      text-align: center;
+
+      background-image: url('images/background.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      min-height: 100vh;
+    }
+    h1, h2 {
+      color: #5fdcf5;
+    }
+    button {
+      background-color: #3498db;
+      color: #ffffff;
+      padding: 0.6rem 1rem;
+      margin-top: 0.5rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background-color: #1f7ec9;
+      transform: scale(1.05);
+    }
+    .alert { 
+      color: #e74c3c; 
+      font-weight: bold; 
+      margin-bottom: 0.4rem;
+    } /* Style for each alert in the list */
+  
+    /* Prominent red alert popup style */
     .intrusion-popup {
-      background-color: red; color: white; padding: 1.5rem;
-      font-size: 1.5rem; font-weight: bold; border: 3px solid darkred;
-      margin-bottom: 1rem; text-align: center;
+      background-color: #e74c3c;
+      color: #ffffff;
+      padding: 1.5rem;
+      font-size: 1.5rem;
+      font-weight: bold;
+      border: 3px solid #8b0000;
+      margin-bottom: 1rem;
+      text-align: center;
       animation: flash 1s infinite;
     }
-    @keyframes flash {
-      0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; }
+
+    .status-enabled {
+      color: #00ff15;
+      font-weight: bold;
     }
-  </style>
+
+    .status-disabled {
+      color: #e74c3c;
+      font-weight: bold;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #cddfff45;
+      z-index: -1;
+    }
+
+    .card {
+      background-color: #00000066;
+      border: 2px solid #5fdcf577;
+      border-radius: 12px;
+      padding: 0.8rem 1.2rem;
+      margin: 1.5rem auto;
+      max-width: 550px;
+      box-shadow: 0 4px 12px #0000006c;
+    }
+  
+    @keyframes flash {
+      0%   { opacity: 1; }
+      50%  { opacity: 0.4; }
+      100% { opacity: 1; }
+    }  /* Flash animation for the popup */
+  </style> 
 </head>
 <body>
+  <div class="overlay"></div>
   <div id="app">
+  <div class="card">
     <h1>Home Monitoring System</h1>
-
+  </div>
     <!-- Monitoring Control -->
+  <div class="card">
     <h2>Monitoring Control</h2>
-    <p>Status: <strong>{{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}</strong></p>
+    <p style="color: #ff790b;">
+      Status: <strong :class="monitoringEnabled ? 'status-enabled' : 'status-disabled'">
+        {{ monitoringEnabled ? 'ENABLED' : 'DISABLED' }}
+      </strong>
+    </p>
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
-
-    <!-- Sensitivity Settings -->
-    <h2>Sensitivity Settings</h2>
-    <label>
-      Motion Threshold (cm):
-      <input type="number" v-model.number="motionThreshold" />
-    </label>
-    <br />
-    <label>
-      Sound Threshold (Δ):
-      <input type="number" v-model.number="soundThreshold" />
-    </label>
-    <br />
-    <button @click="saveThresholds">Save Sensitivity</button>
-
-    <!-- Contact Email -->
+  </div>
+  <div class="card">
+    <!-- Email Input -->
     <h2>Contact Email</h2>
     <input type="email" v-model="emailInput" placeholder="Enter your email" />
     <button @click="saveEmail">Save Email</button>
-    <p>Saved email: {{ email }}</p>
-
-    <!-- Email Alert Toggle -->
+    <p style="color: #00ffc3;">Saved email: {{ email }}</p>
+  </div>
+  <div class="card">
+        <!--Email Enable/Disable-->
     <h2>Email Alert Settings</h2>
-    <label>
+    <label style="color: #fffb00;">
       <input type="checkbox" v-model="emailAlertsEnabled" @change="saveEmailAlertSetting" />
       Enable Email Alerts
     </label>
-
-    <!-- Alerts Section -->
+  </div>
+  <div class="card">
+    <!-- Alerts -->
     <h2>Alerts:</h2>
     <button @click="acknowledgeAlert">Acknowledge Alert (Turn off LED)</button>
+
+    <!-- List of all alert messages received -->
     <ul>
       <li v-for="(alert, index) in alerts" :key="index" class="alert">
         [{{ alert.timestamp }}] - {{ alert.type.toUpperCase() }} DETECTED
       </li>
     </ul>
+  </div>
   </div>
 
   <script>
@@ -77,12 +153,10 @@
           alerts: [],
           client: null,
           monitoringEnabled: false,
+          currentIntrusion: null ,
           email: '',
           emailInput: '',
           emailAlertsEnabled: true,
-          motionThreshold: 100,
-          soundThreshold: 10,
-          currentIntrusion: null,
         };
       },
       methods: {
@@ -93,47 +167,39 @@
         },
         saveEmailAlertSetting() {
           localStorage.setItem('emailAlertsEnabled', this.emailAlertsEnabled);
+          console.log('Email alert setting saved:', this.emailAlertsEnabled);
         },
         acknowledgeAlert() {
           if (this.client && this.client.connected) {
             this.client.publish('home/acknowledge', 'ack');
-            this.currentIntrusion = null;
+            console.log('Acknowledge sent');
+          } else {
+            console.warn('MQTT not connected.');
           }
-        },
-        saveThresholds() {
-          localStorage.setItem('motionThreshold', this.motionThreshold);
-          localStorage.setItem('soundThreshold', this.soundThreshold);
-
-          if (this.client && this.client.connected) {
-            const payload = JSON.stringify({
-              motion: this.motionThreshold,
-              sound: this.soundThreshold,
-            });
-            this.client.publish('home/settings', payload);
-            console.log('Sensitivity settings sent:', payload);
-          }
-        },
-        toggleMonitoring() {
-          this.monitoringEnabled = !this.monitoringEnabled;
-          if (this.client && this.client.connected) {
-            this.client.publish('home/monitoring', this.monitoringEnabled ? 'enable' : 'disable');
-          }
+          this.currentIntrusion = null; // Hide the pop up alert with acknowledgment
         },
         connectMQTT() {
           this.client = mqtt.connect('wss://test.mosquitto.org:8081');
+          // On successful connection
           this.client.on('connect', () => {
             console.log('Connected to MQTT broker');
             this.client.subscribe('home/alerts');
           });
+          // Handle incoming MQTT messages
           this.client.on('message', (topic, message) => {
             if (topic === 'home/alerts') {
               try {
                 const alert = JSON.parse(message.toString());
-                alert.timestamp = new Date().toLocaleTimeString();
-                this.alerts.unshift(alert);
-                this.currentIntrusion = alert;
-
+                alert.timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                this.alerts.unshift(alert); // Add the alert to the top of the list
+                // If the alert is an intrusion, show popup
+                if ((alert.type === 'motion' || alert.type === 'sound' || alert.type === 'motion+sound')) {
+                  this.currentIntrusion = alert;
+                }
+              
+              // Send email using the saved email address
                 if (this.email && this.emailAlertsEnabled) {
+                  console.log('Sending email alert to:', this.email);
                   fetch('http://localhost:3000/send-alert', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -142,32 +208,39 @@
                       subject: `Home Alert: ${alert.type.toUpperCase()}`,
                       text: `An alert of type "${alert.type}" was detected at ${alert.timestamp}.`
                     })
-                  });
+                  })
+                  .then(res => res.text())
+                  .then(data => console.log('Email sent:', data))
+                  .catch(err => console.error('Email error:', err));
                 }
+
               } catch (e) {
                 console.error('Invalid alert message:', e);
               }
             }
           });
+        },
+        toggleMonitoring() {
+          this.monitoringEnabled = !this.monitoringEnabled;
+          if (this.client && this.client.connected) {
+            this.client.publish('home/monitoring', this.monitoringEnabled ? 'enable' : 'disable');
+            console.log(`Monitoring ${this.monitoringEnabled ? 'enabled' : 'disabled'}`);
+          } else {
+            console.warn('MQTT not connected.');
+          }
         }
       },
       mounted() {
         this.connectMQTT();
         const savedEmail = localStorage.getItem('email');
-        if (savedEmail) this.email = this.emailInput = savedEmail;
-
-        const savedMotion = localStorage.getItem('motionThreshold');
-        const savedSound = localStorage.getItem('soundThreshold');
-        if (savedMotion) this.motionThreshold = parseInt(savedMotion);
-        if (savedSound) this.soundThreshold = parseInt(savedSound);
-
-        const savedEmailAlerts = localStorage.getItem('emailAlertsEnabled');
-        if (savedEmailAlerts !== null) {
-          this.emailAlertsEnabled = savedEmailAlerts === 'true';
+        if (savedEmail) {
+          this.email = savedEmail;
+          this.emailInput = savedEmail;
         }
-
-        // Send saved thresholds on startup
-        this.saveThresholds();
+        const savedEmailAlertsEnabled = localStorage.getItem('emailAlertsEnabled');
+        if (savedEmailAlertsEnabled !== null) {
+          this.emailAlertsEnabled = savedEmailAlertsEnabled === 'true';
+        }
       }
     }).mount('#app');
   </script>
