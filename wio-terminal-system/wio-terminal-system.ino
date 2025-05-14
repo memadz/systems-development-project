@@ -34,7 +34,6 @@ String networkSSIDs[MAX_NETWORKS];
 int networkRSSI[MAX_NETWORKS];
 int selectedNetwork = 0;
 String password = "";
-bool showKeyboard = false;
 int keyboardSelection = 0;
 
 // Flash storage
@@ -45,14 +44,12 @@ typedef struct {
 } WiFiCredentials;
 FlashStorage(wifi_storage, WiFiCredentials);
 
-//Keyboard on terminal screen
 const char keyboard[4][10] = {
   {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0'},
   {'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'},
   {'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ' '},
   {'z', 'x', 'c', 'v', 'b', 'n', 'm', '<', '>', '^'}  
 };
-
 const char symbolsKeyboard[4][10] = {
   {'!', '@', '#', '$', '%', '^', '&', '*', '(', ')'},
   {'-', '_', '=', '+', '[', ']', '{', '}', '|', '\\'},
@@ -61,8 +58,7 @@ const char symbolsKeyboard[4][10] = {
 };
 int kbRow = 0;
 int kbCol = 0;
-bool shiftEnabled = false;
-bool useSymbolsKeyboard = false;
+
 
 // WiFi + MQTT
 String ssid = "";
@@ -95,6 +91,9 @@ bool awaitingAcknowledgment = false;
 bool monitoringEnabled = true; // DEFAULT: system starts as enabled
 bool wifiConfigured = false;
 bool setupMode = true;
+bool showKeyboard = false;
+bool shiftEnabled = false;
+bool useSymbolsKeyboard = false;
 
 void reconnect() {
   if (!mqttClient.connected()) {
@@ -141,6 +140,8 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     }
   }
 }
+
+// Scan for available WiFi networks
 void scanNetworks() {
   tft.fillScreen(TFT_BLACK);
   tft.setCursor(0, 0);
@@ -157,7 +158,6 @@ void scanNetworks() {
       numNetworks++;
     }
   }
-  
   for (int i = 0; i < numNetworks - 1; i++) {
     for (int j = i + 1; j < numNetworks; j++) {
       if (networkRSSI[i] < networkRSSI[j]) {
@@ -175,6 +175,7 @@ void scanNetworks() {
   selectedNetwork = 0;
 }
 
+// Display the available Wifi Networks
 void drawWifiList() {
   tft.fillScreen(TFT_BLACK);
   tft.setCursor(0, 0);
@@ -266,7 +267,7 @@ void drawKeyboard() {
     }
   }
 }
-
+// Save the WiFi credentials
 void saveWifiConfig() {
   WiFiCredentials config;
   
@@ -310,6 +311,7 @@ bool loadWifiConfig() {
   return false;
 }
 
+// Connect to WiFi and initialize MQTT
 void connectToWifi() {
   tft.fillScreen(TFT_BLACK);
   tft.setCursor(0, 0);
