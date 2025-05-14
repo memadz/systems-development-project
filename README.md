@@ -36,6 +36,23 @@ Libraries Required
 - Seeed Arduino LCD (Requires uncommenting `#include <User_Setups/Setup500_Seeed_Wio_Terminal.h>`
 and commenting `//#include <User_Setups/Setup666_XIAO_ILI9341.h>` in Documents/Arduino/libraries/Seeed_Arduino_LCD/User_Setup_Select.h)
 
+Install mosquitto and docker.Create a folder for the config. add the following lines in the config file
+    persistence true
+    persistence_location /mosquitto/data/
+    log_dest stdout
+
+    allow_anonymous true
+
+    listener 1883
+    protocol mqtt
+
+    listener 9001
+    protocol websockets
+Once saved, In PowerShell or Command Prompt Run this command as admin:
+docker run -it --rm -p 1883:1883 -p 9001:9001 -v "C:\mosquitto-docker":/mosquitto/config eclipse-mosquitto
+
+
+
 ## Usage
 This system makes you set a simple alarm before you leave a place that you want to monitor. As soon as the system detects unexpected sound or motion in the closed space, the speaker of the system should make sound and the lights start blinking. In addition to that, the system sends signal and the user can recieve the alert on its webapp within 2 seconds of detection.
 
