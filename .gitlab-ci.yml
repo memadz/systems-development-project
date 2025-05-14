@@ -20,7 +20,7 @@ js-lint:
     - docker
   cache:
     paths:
-      - email-server/node_modules/
+      - server/node_modules/
   script:
     - cd email-server
     - npm install -g eslint@8
