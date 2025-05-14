@@ -63,7 +63,7 @@ int kbCol = 0;
 // WiFi + MQTT
 String ssid = "";
 String password_wifi = ""; 
-const char* mqttServer = "test.mosquitto.org";
+const char* mqttServer = "10.0.20.156";
 const int mqttPort = 1883;
 
 // Motion/Sound Detection
