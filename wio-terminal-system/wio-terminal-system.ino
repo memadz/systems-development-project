@@ -676,7 +676,6 @@ void loop() {
     mqttClient.loop();
   }
 
-
   // Only proceed if monitoring is enabled
   if (monitoringEnabled && !awaitingAcknowledgment) {
     if (currentMillis - lastSensorReadTime >= sensorInterval) {
@@ -694,22 +693,36 @@ void loop() {
       // Monitoring status and sensors data
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
-      const char* monitoringLabel = "Enabled";
-      if (motion || sound){
-       monitoringLabel="On Hold";
+      ft.setTextColor(TFT_WHITE);
+      tft.print("Monitoring: ");
+      // Set appropriate color based on state
+      if (motion || sound) {
+        tft.setTextColor(TFT_YELLOW);
+        tft.println("On Hold");
+      } 
+      else {
+        tft.setTextColor(TFT_GREEN);
+        tft.println("Enabled");
       }
-      tft.printf("Monitoring: %s\n",monitoringLabel);
+
+      tft.setTextColor(TFT_WHITE);
       tft.printf("Dist: %ld cm\n", distance);
       tft.printf("Loud: %d\n", loudness);
       
       if (motion && sound){
-       tft.println("ALERT: Motion+Sound");
+        tft.setTextColor(TFT_RED);
+        tft.println("ALERT: Motion+Sound");
+        tft.setTextColor(TFT_WHITE);
       }
       else if (motion){
-       tft.println("ALERT: Motion");
+        tft.setTextColor(TFT_RED);
+        tft.println("ALERT: Motion");
+        tft.setTextColor(TFT_WHITE);
       }
       else if (sound){
-       tft.println("ALERT: Sound");
+        tft.setTextColor(TFT_RED);
+        tft.println("ALERT: Sound");
+        tft.setTextColor(TFT_WHITE);
       }
   
       Serial.print("Distance: ");
