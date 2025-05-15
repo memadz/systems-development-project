@@ -302,6 +302,39 @@ void drawKeyboard() {
     }
   }
 }
+// Project title and authors' name on bootup
+void displayTitleScreen() {
+  tft.fillScreen(TFT_BLACK);
+  
+  tft.setTextColor(TFT_WHITE);
+  tft.setTextSize(3);
+  tft.setCursor(15, 35);
+  tft.println("HOME");
+  tft.setCursor(15, 75);
+  tft.println("MONITORING");
+  tft.setCursor(15, 115);
+  tft.println("SYSTEM");
+  
+  tft.setTextSize(1);
+  tft.setCursor(10, 180);
+  tft.println("Authors:");
+  
+  tft.setCursor(15, 195);
+  tft.println("Muhammad Emad Zia");
+  tft.setCursor(15, 210);
+  tft.println("Yusuke Watanabe");
+  
+  tft.setCursor(173, 195);
+  tft.println("Wesam Al-Zoainat");
+  tft.setCursor(173, 210);
+  tft.println("Xuyi Zhou");
+  
+  tft.setCursor(15, 225);
+  tft.println("Husan Mubarik Qasim Waqar");
+  tft.setTextSize(2);
+
+  delay(4000); 
+}
 // Save the WiFi credentials
 void saveWifiConfig() {
   WiFiCredentials config;
