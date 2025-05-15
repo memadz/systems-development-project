@@ -149,6 +149,7 @@
       <label style="color: #00ffd5;">Sound Sensitivity (threshold):</label><br>
       <input type="number" v-model="soundSensitivity" /><br><br>
       <button @click="sendSensitivitySettings">Save Sensitivity Settings</button>
+      <button @click="confirmAndReset">Reset to Default</button>
     </div>
     <div class="card">
     <!-- Email Input -->
@@ -314,6 +315,14 @@
           }
         }
       },
+       confirmAndReset() {
+          if (confirm("Are you sure you want to reset sensitivity settings to default?")) {
+            if (this.client?.connected) {
+              this.client.publish("home/settings/reset", "reset");
+              console.log("Reset command sent.");
+            }
+          }
+        },
       
       mounted() {
         this.connectMQTT();
