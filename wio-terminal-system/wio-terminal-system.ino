@@ -157,14 +157,29 @@ void scanNetworks() {
   int totalNetworks = WiFi.scanNetworks();
   numNetworks = 0;
   
+  // Filter out duplicate SSIDs and empty names
   for (int i = 0; i < totalNetworks && numNetworks < MAX_NETWORKS; i++) {
-    if (WiFi.SSID(i).length() > 0) {
-      networkSSIDs[numNetworks] = WiFi.SSID(i);
-      networkRSSI[numNetworks] = WiFi.RSSI(i);
-      numNetworks++;
+    String currentSSID = WiFi.SSID(i);
+    if (currentSSID.length() > 0) {
+      bool isDuplicate = false;
+      for (int j = 0; j < numNetworks; j++) {
+        if (networkSSIDs[j] == currentSSID) {
+          if (WiFi.RSSI(i) > networkRSSI[j]) {
+            networkRSSI[j] = WiFi.RSSI(i);
+          }
+          isDuplicate = true;
+          break;
+        }
+      }
+      
+      if (!isDuplicate) {
+        networkSSIDs[numNetworks] = currentSSID;
+        networkRSSI[numNetworks] = WiFi.RSSI(i);
+        numNetworks++;
+      }
     }
   }
-  for (int i = 0; i < numNetworks - 1; i++) {
+    for (int i = 0; i < numNetworks - 1; i++) {
     for (int j = i + 1; j < numNetworks; j++) {
       if (networkRSSI[i] < networkRSSI[j]) {
         String tempSSID = networkSSIDs[i];
