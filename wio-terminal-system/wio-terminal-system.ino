@@ -35,6 +35,9 @@ int networkRSSI[MAX_NETWORKS];
 int selectedNetwork = 0;
 String password = "";
 int keyboardSelection = 0;
+int startDisplayIndex = 0;
+const int MAX_DISPLAY_NETWORKS = 11;  // Maximum number of networks that can fit on screen
+
 
 // Flash storage
 typedef struct {
