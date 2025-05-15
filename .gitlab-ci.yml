@@ -59,14 +59,15 @@ arduino-lint:
 # Server API Test
 test_server:
   stage: test
+  image: node:18.17.1
+  tags:
+    - docker
   script:
-    - curl -fsSL https://nodejs.org/dist/v18.20.0/node-v18.20.0-linux-x64.tar.xz -o node.tar.xz
-    - tar -xf node.tar.xz
-    - export PATH="$PWD/node-v18.20.0-linux-x64/bin:$PATH"
-    - node -v && npm -v
+    - cd server
     - npm install
     - node index.js &
     - sleep 5
+    - apt-get update && apt-get install -y curl
     - >
       curl --fail http://localhost:3000/ || 
       (echo "Server did not respond" && exit 1)
