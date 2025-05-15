@@ -17,7 +17,6 @@ Run wioterminal.ino and connect all the sensors below.
 | Ultrasonic Sensor| D2         | 2            |
 | Loudness Sensor  | A0         | A0           |
 | Red LED          | D4         | 4            |
-| Blue LED         | D1         | 1            |
 | Speaker          | D6         | 6            |
 
  MQTT Topics
@@ -26,6 +25,8 @@ Run wioterminal.ino and connect all the sensors below.
 |--------------------------|----------------------------|-------------------------------------------|
 | Publish alert            | `home/alerts`              | `{ "type": "motion", "timestamp": 1682363289 }` |
 | Receive threshold config | `home/config/sensitivity`  | `{ "motion": 90, "sound": 60 }`          |
+| Acknowledge alert        | `home/acknowledge`         | `"ack"`          |
+| Toggle monitoring state  | `home/monitoring`          | `"enable"` / `"disable"`          |
 
 Libraries Required
 
