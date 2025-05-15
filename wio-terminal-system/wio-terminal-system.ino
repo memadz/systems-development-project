@@ -19,7 +19,7 @@
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
 #define ULTRASONIC_PIN 2
-#define MAX_NETWORKS 10
+#define MAX_NETWORKS 20
 #define CONFIG_FILE 0 
 
 TFT_eSPI tft;
@@ -66,7 +66,7 @@ int kbCol = 0;
 // WiFi + MQTT
 String ssid = "";
 String password_wifi = ""; 
-const char* mqttServer = "test.mosquitto.org";
+const char* mqttServer = "broker.emqx.io";
 const int mqttPort = 1883;
 
 // Motion/Sound Detection
