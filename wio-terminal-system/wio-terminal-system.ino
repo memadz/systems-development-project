@@ -468,29 +468,55 @@ void setup() {
   if (loadWifiConfig()) {
     tft.fillScreen(TFT_BLACK);
     tft.setCursor(0, 0);
-    tft.println("Found saved network:");
-    tft.println(ssid);
-    tft.println("\nPress Right btn to connect");
-    tft.println("Press Left btn for new setup");
+    tft.println("Checking for saved network...");
     
-    while (true) {
-      if (digitalRead(BUTTON_A) == LOW) {
-        wifiConfigured = true;
-        setupMode = false;
+    int availableNetworks = WiFi.scanNetworks();
+    bool networkFound = false;
+    
+    for (int i = 0; i < availableNetworks; i++) {
+      if (WiFi.SSID(i) == ssid) {
+        networkFound = true;
         break;
       }
-      if (digitalRead(BUTTON_C) == LOW) {
-        break;
+    }
+    
+    if (networkFound) {
+      // Only show the "Found saved network" message if it is actually available
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("Found saved network:");
+      tft.println(ssid);
+      tft.println("\nPress left btn to connect");
+      tft.println("Press right btn for new setup");
+      
+      while (true) {
+        if (digitalRead(BUTTON_A) == LOW) {
+          wifiConfigured = true;
+          setupMode = false;
+          connectToWifi();
+          break;
+        }
+        if (digitalRead(BUTTON_C) == LOW) {
+          scanNetworks();
+          drawWifiList();
+          break;
+        }
+        delay(100);
       }
-      delay(100);
+    } else {
+      // If saved network is not available, inform the user and go to network selection
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("Saved network not found:");
+      tft.println(ssid);
+      tft.println("\nSelect a new network...");
+      delay(2000);
+      scanNetworks();
+      drawWifiList();
     }
   } else {
     scanNetworks();
     drawWifiList();
-  }
-  
-  if (!setupMode && wifiConfigured) {
-    connectToWifi();
   }
 }
 void loop() {
