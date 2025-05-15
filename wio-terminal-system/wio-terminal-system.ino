@@ -462,10 +462,7 @@ void setup() {
   tft.setRotation(3); 
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_WHITE);
-  tft.setTextSize(2);
-  tft.setCursor(0, 0);
-  tft.println("Initializing...");
-  delay(2000);
+  displayTitleScreen();
 
   // Check for saved WiFi credentials
   if (loadWifiConfig()) {
