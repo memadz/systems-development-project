@@ -625,6 +625,9 @@ void loop() {
             connectToWifi();
           } else if (key == '^') {
             shiftEnabled = !shiftEnabled;
+            drawKeyboard();
+            lastButtonDebounce = currentMillis;
+            return;
           } else {
             if (shiftEnabled && key >= 'a' && key <= 'z') {
               key = key - 32; // Convert to uppercase
