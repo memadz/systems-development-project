@@ -652,7 +652,20 @@ void loop() {
     }
     return; 
   }
-  
+  // Attempt to reconnect WiFi if previously connected and is disconnected now
+  if (WiFi.status() != WL_CONNECTED && wifiConfigured) {
+    if (currentMillis - lastReconnectAttempt > reconnectInterval * 5) { // Use longer interval for WiFi
+      lastReconnectAttempt = currentMillis;
+      Serial.println("WiFi disconnected. Attempting to reconnect...");
+      
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("WiFi disconnected!");
+      tft.println("Reconnecting...");
+      
+      connectToWifi();
+    }
+  }
   // Maintain MQTT connection
   if (!mqttClient.connected()) {
     if (currentMillis - lastReconnectAttempt > reconnectInterval) {
