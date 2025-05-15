@@ -239,7 +239,7 @@
           this.currentIntrusion = null; // Hide the pop up alert with acknowledgment
         },
         connectMQTT() {
-          this.client = mqtt.connect('wss://test.mosquitto.org:8081');
+          this.client = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
           // On successful connection
           this.client.on('connect', () => {
             console.log('Connected to MQTT broker');
