@@ -134,7 +134,10 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       Serial.println("Monitoring DISABLED");
       tft.fillScreen(TFT_BLACK);
       tft.setCursor(0, 0);
-      tft.println("Monitoring: Disabled");
+      tft.print("Monitoring: ");
+      tft.setTextColor(tft.color565(96, 125, 139)); //Grey-Blue color
+      tft.print("Disabled");
+      tft.setTextColor(TFT_WHITE);
 
       // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
