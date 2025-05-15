@@ -195,7 +195,6 @@ void scanNetworks() {
   }
   selectedNetwork = 0;
 }
-
 // Display the available Wifi Networks
 void drawWifiList() {
   tft.fillScreen(TFT_BLACK);
@@ -203,8 +202,15 @@ void drawWifiList() {
   tft.setTextSize(2);
   tft.println("Available WiFi Networks:");
 
-  for (int i = 0; i < numNetworks; i++) {
-    if (i == selectedNetwork) {
+  if (selectedNetwork < startDisplayIndex) {
+    startDisplayIndex = selectedNetwork;
+  } else if (selectedNetwork >= startDisplayIndex + MAX_DISPLAY_NETWORKS) {
+    startDisplayIndex = selectedNetwork - MAX_DISPLAY_NETWORKS + 1;
+  }
+  int displayNetworks = min(numNetworks - startDisplayIndex, MAX_DISPLAY_NETWORKS);
+  for (int i = 0; i < displayNetworks; i++) {
+    int networkIndex = startDisplayIndex + i;
+    if (networkIndex == selectedNetwork) {
       tft.setTextColor(TFT_BLACK, TFT_WHITE);
     } else {
       tft.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -212,10 +218,10 @@ void drawWifiList() {
 
     // Calculate signal strength indicator
     int signal = 0;
-    if (networkRSSI[i] > -50) signal = 4;
-    else if (networkRSSI[i] > -65) signal = 3;
-    else if (networkRSSI[i] > -75) signal = 2;
-    else if (networkRSSI[i] > -85) signal = 1;
+    if (networkRSSI[networkIndex] > -50) signal = 4;
+    else if (networkRSSI[networkIndex] > -65) signal = 3;
+    else if (networkRSSI[networkIndex] > -75) signal = 2;
+    else if (networkRSSI[networkIndex] > -85) signal = 1;
     
     String signalStr;
     for (int s = 0; s < signal; s++) {
@@ -223,7 +229,7 @@ void drawWifiList() {
     }
     
     // Truncate long SSIDs
-    String displaySSID = networkSSIDs[i];
+    String displaySSID = networkSSIDs[networkIndex];
     if (displaySSID.length() > 15) {
       displaySSID = displaySSID.substring(0, 12) + "...";
     }
@@ -232,6 +238,14 @@ void drawWifiList() {
       displaySSID += " ";
     }
     tft.println(displaySSID + " " + signalStr);
+  }
+    if (startDisplayIndex > 0) {
+    tft.setCursor(300, 30);
+    tft.print("^");  // Up indicator
+  }
+  if (startDisplayIndex + MAX_DISPLAY_NETWORKS < numNetworks) {
+    tft.setCursor(300, 180);
+    tft.print("v");  // Down indicator
   }
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setCursor(0, 220);
