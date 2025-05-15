@@ -359,21 +359,6 @@ bool loadWifiConfig() {
     Serial.print("SSID: ");
     Serial.println(ssid);
     
-    int availableNetworks = WiFi.scanNetworks();
-    bool networkFound = false;
-    
-    for (int i = 0; i < availableNetworks; i++) {
-      if (WiFi.SSID(i) == ssid && WiFi.SSID(i).length() > 0) {
-        networkFound = true;
-        break;
-      }
-    }
-    
-    if (!networkFound) {
-      Serial.println("Saved network not found in available networks");
-      return false;
-    }
-    
     return true;
   }
   return false;
