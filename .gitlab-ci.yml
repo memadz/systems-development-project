@@ -65,8 +65,22 @@ test_server:
     - node index.js &
     - sleep 5
     - apt-get update && apt-get install -y curl
-    - curl --fail http://localhost:3000/ || (echo "Server did not respond" && exit 1)
-    - curl --fail -X POST http://localhost:3000/register -H "Content-Type: application/json" -d '{"username":"testuser","password":"testpass"}' || true
-    - curl --fail -X POST http://localhost:3000/register -H "Content-Type: application/json" -d '{"username":"testuser","password":"testpass"}' || true
-    - curl --fail -X POST http://localhost:3000/login -H "Content-Type: application/json" -d '{"username":"testuser","password":"testpass"}'
-    - curl --fail -X POST http://localhost:3000/login -H "Content-Type: application/json" -d '{"username":"wronguser","password":"wrongpass"}' || true
+    - >
+      curl --fail http://localhost:3000/ || 
+      (echo "Server did not respond" && exit 1)
+    - >
+      curl --fail -X POST http://localhost:3000/register 
+      -H "Content-Type: application/json" 
+      -d '{"username":"testuser","password":"testpass"}' || true
+    - >
+      curl --fail -X POST http://localhost:3000/register 
+      -H "Content-Type: application/json" 
+      -d '{"username":"testuser","password":"testpass"}' || true
+    - >
+      curl --fail -X POST http://localhost:3000/login 
+      -H "Content-Type: application/json" 
+      -d '{"username":"testuser","password":"testpass"}'
+    - >
+      curl --fail -X POST http://localhost:3000/login 
+      -H "Content-Type: application/json" 
+      -d '{"username":"wronguser","password":"wrongpass"}' || true
