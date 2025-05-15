@@ -59,12 +59,15 @@ arduino-lint:
 # Server API Test
 test_server:
   stage: test
-  image: node:18
+  image: debian:bullseye-slim
   script:
+    - apt-get update && apt-get install -y curl gnupg
+    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+    - apt-get install -y nodejs
+    - node -v && npm -v
     - npm install
     - node index.js &
     - sleep 5
-    - apt-get update && apt-get install -y curl
     - >
       curl --fail http://localhost:3000/ || 
       (echo "Server did not respond" && exit 1)
