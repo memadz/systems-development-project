@@ -25,6 +25,7 @@ Run wioterminal.ino and connect all the sensors below.
 |--------------------------|----------------------------|-------------------------------------------|
 | Publish alert            | `home/alerts`              | `{ "type": "motion", "timestamp": 1682363289 }` |
 | Receive threshold config | `home/config/sensitivity`  | `{ "motion": 90, "sound": 60 }`          |
+| Acknowledge alert        | `home/acknowledge`         | `"ack"`          |
 
 Libraries Required
 
