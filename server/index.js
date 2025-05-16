@@ -42,7 +42,7 @@ const transporter = nodemailer.createTransport({
 });
 
 // MQTT Client
-const mqttClient = mqtt.connect('wss://test.mosquitto.org:8081');
+const mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
 
 mqttClient.on('connect', () => {
   console.log('Backend connected to MQTT');
