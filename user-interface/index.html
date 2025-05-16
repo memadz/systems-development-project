@@ -183,7 +183,7 @@
           registerMessage: '',
           alerts: [],
           client: null,
-          monitoringEnabled: false,
+          monitoringEnabled: true,
           currentIntrusion: null ,
           email: '',
           emailInput: '',
@@ -202,6 +202,20 @@
             this.registerMessage = message;
             if (res.ok) {
               this.authenticated = true;
+
+              // Fetch saved email and alert setting after login
+              const emailRes = await fetch('http://localhost:3000/get-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: this.regUsername })
+              });
+            
+              if (emailRes.ok) {
+                const data = await emailRes.json();
+                this.email = data.email;
+                this.emailInput = data.email;
+                this.emailAlertsEnabled = data.emailAlertsEnabled;
+              }
             }
           } catch (err) {
             this.registerMessage = 'Login failed.';
