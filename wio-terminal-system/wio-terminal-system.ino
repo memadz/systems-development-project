@@ -695,7 +695,7 @@ void loop() {
       // Monitoring status and sensors data
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
-      ft.setTextColor(TFT_WHITE);
+      tft.setTextColor(TFT_WHITE);
       tft.print("Monitoring: ");
       // Set appropriate color based on state
       if (motion || sound) {
