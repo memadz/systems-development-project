@@ -222,12 +222,36 @@
         },
         saveEmail() {
           this.email = this.emailInput;
-          localStorage.setItem('email', this.email);
-          console.log('Email saved:', this.email);
+
+          // Send email to the backend
+          fetch('http://localhost:3000/save-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: this.regUsername,  // <-- backend uses this to find the user
+              email: this.email
+            })
+          })
+          .then(res => res.text())
+          .then(data => {
+            console.log('Email saved to backend:', data);
+          })
+          .catch(err => {
+            console.error('Error saving email:', err);
+          });
         },
         saveEmailAlertSetting() {
-          localStorage.setItem('emailAlertsEnabled', this.emailAlertsEnabled);
-          console.log('Email alert setting saved:', this.emailAlertsEnabled);
+          fetch('http://localhost:3000/set-email-alerts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: this.regUsername,
+              enabled: this.emailAlertsEnabled
+            })
+          })
+          .then(res => res.text())
+          .then(data => console.log('Email alert preference updated:', data))
+          .catch(err => console.error('Failed to update alert preference:', err));
         },
         acknowledgeAlert() {
           if (this.client && this.client.connected) {
@@ -257,22 +281,6 @@
                   this.currentIntrusion = alert;
                 }
               
-              // Send email using the saved email address
-                if (this.email && this.emailAlertsEnabled) {
-                  console.log('Sending email alert to:', this.email);
-                  fetch('http://localhost:3000/send-alert', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      to: this.email,
-                      subject: `Home Alert: ${alert.type.toUpperCase()}`,
-                      text: `An alert of type "${alert.type}" was detected at ${alert.timestamp}.`
-                    })
-                  })
-                  .then(res => res.text())
-                  .then(data => console.log('Email sent:', data))
-                  .catch(err => console.error('Email error:', err));
-                }
 
               } catch (e) {
                 console.error('Invalid alert message:', e);
