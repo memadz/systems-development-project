@@ -142,4 +142,16 @@ app.get('/', (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+
+app.post('/get-email', (req, res) => {
+  const { username } = req.body;
+  if (!username) return res.status(400).send('Username is required.');
+
+  const users = loadUsers();
+  const user = users[username];
+  if (!user) return res.status(404).send('User not found.');
+
+  res.json({ email: user.email || '', emailAlertsEnabled: !!user.emailAlertsEnabled });
+});
+
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
