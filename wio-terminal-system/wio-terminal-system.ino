@@ -102,7 +102,7 @@ bool setupMode = true;
 bool showKeyboard = false;
 bool shiftEnabled = false;
 bool useSymbolsKeyboard = false;
-bool ledState = LOW;
+bool ledState = false;
 
 void reconnect() {
   if (!mqttClient.connected()) {
@@ -747,9 +747,8 @@ void loop() {
         else Serial.println("SOUND");
 
         // Start blinking LED and send alert
-        ledState = HIGH;
-        digitalWrite(LED_PIN, ledState);
-        lastLedToggleTime = currentMillis;
+        ledState = true;
+        digitalWrite(LED_PIN, ledState ? HIGH : LOW);
 
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
@@ -778,7 +777,7 @@ void loop() {
   if (awaitingAcknowledgment && (currentMillis - lastLedToggleTime >= ledBlinkInterval)) {
     lastLedToggleTime = currentMillis;
     ledState = !ledState;  // Toggle LED state
-    digitalWrite(LED_PIN, ledState);
+    digitalWrite(LED_PIN, ledState ? HIGH : LOW);
     }
     // If configuration button is pressed during normal operation
   if (digitalRead(BUTTON_C) == LOW && (currentMillis - lastButtonDebounce > debounceDelay)) {
