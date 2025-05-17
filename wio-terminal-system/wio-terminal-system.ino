@@ -746,10 +746,6 @@ void loop() {
         else if (motion) Serial.println("MOTION");
         else Serial.println("SOUND");
 
-        // Start blinking LED and send alert
-        ledState = true;
-        digitalWrite(LED_PIN, ledState ? HIGH : LOW);
-
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
           tone(SPEAKER_PIN, 1000, 300); // Initial beep
