@@ -85,6 +85,9 @@ const unsigned long beepInterval = 1000; // Beep every 1 second
 unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000; // Try reconnecting MQTT every 5s
 
+unsigned long lastLedToggleTime = 0;
+const unsigned long ledBlinkInterval = 500; // LED blinks every 500ms
+
 unsigned long lastButtonDebounce = 0;
 const unsigned long debounceDelay = 200; // Debounce time for buttons
 
@@ -99,6 +102,7 @@ bool setupMode = true;
 bool showKeyboard = false;
 bool shiftEnabled = false;
 bool useSymbolsKeyboard = false;
+bool ledState = LOW;
 
 void reconnect() {
   if (!mqttClient.connected()) {
@@ -742,8 +746,10 @@ void loop() {
         else if (motion) Serial.println("MOTION");
         else Serial.println("SOUND");
 
-        // Turn on LED and send alert
-        digitalWrite(LED_PIN, HIGH);
+        // Start blinking LED and send alert
+        ledState = HIGH;
+        digitalWrite(LED_PIN, ledState);
+        lastLedToggleTime = currentMillis;
 
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
@@ -768,6 +774,12 @@ void loop() {
     tone(SPEAKER_PIN, 1000, 300); // Beep every second
     lastBeepTime = currentMillis;
   }
+  // If awaiting acknowledgment, blink LED
+  if (awaitingAcknowledgment && (currentMillis - lastLedToggleTime >= ledBlinkInterval)) {
+    lastLedToggleTime = currentMillis;
+    ledState = !ledState;  // Toggle LED state
+    digitalWrite(LED_PIN, ledState);
+    }
     // If configuration button is pressed during normal operation
   if (digitalRead(BUTTON_C) == LOW && (currentMillis - lastButtonDebounce > debounceDelay)) {
     setupMode = true;
