@@ -145,9 +145,9 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       motionThreshold = 100;
       spikeThreshold = 10;
       Serial.println("Sensitivity reset to default: motion=100, sound=10");
-      mqttClient.publish("home/settings/confirmation", "Settings reset to default");
+      mqttClient.publish("home/settings/confirmation", "Settings resetting to default"); //Wio Terminal now publishes a confirmation message//
 
-      
+
   } else if (strcmp(topic, "home/settings") == 0) {
     StaticJsonDocument<100> doc;
     DeserializationError error = deserializeJson(doc, message);

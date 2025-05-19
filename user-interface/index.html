@@ -256,6 +256,7 @@
           this.client.on('connect', () => {
             console.log('Connected to MQTT broker');
             this.client.subscribe('home/alerts');
+            this.client.subscribe('home/settings/confirmation');
           });
           // Handle incoming MQTT messages
           this.client.on('message', (topic, message) => {
@@ -290,6 +291,9 @@
                 console.error('Invalid alert message:', e);
               }
             }
+            if (topic === 'home/settings/confirmation') {
+               alert(message.toString());
+             }
           });
         },
         toggleMonitoring() {
