@@ -141,7 +141,13 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       noTone(SPEAKER_PIN);
       awaitingAcknowledgment = false;
     }
+    } else if (strcmp(topic, "home/settings/reset") == 0) {
+      motionThreshold = 100;
+      spikeThreshold = 10;
+      Serial.println("Sensitivity reset to default: motion=100, sound=10");
+      mqttClient.publish("home/settings/confirmation", "Settings reset to default");
 
+      
   } else if (strcmp(topic, "home/settings") == 0) {
     StaticJsonDocument<100> doc;
     DeserializationError error = deserializeJson(doc, message);
@@ -468,6 +474,7 @@ void setup() {
   mqttClient.subscribe("home/acknowledge");
   mqttClient.subscribe("home/monitoring");
   mqttClient.subscribe("home/settings");
+  mqttClient.subscribe("home/settings/reset");
 }
 void loop() {
   unsigned long currentMillis = millis();
