@@ -19,7 +19,7 @@
 #define SPEAKER_PIN 6
 #define LOUDNESS_PIN A0
 #define ULTRASONIC_PIN 2
-#define MAX_NETWORKS 10
+#define MAX_NETWORKS 20
 #define CONFIG_FILE 0 
 
 TFT_eSPI tft;
@@ -35,6 +35,9 @@ int networkRSSI[MAX_NETWORKS];
 int selectedNetwork = 0;
 String password = "";
 int keyboardSelection = 0;
+int startDisplayIndex = 0;
+const int MAX_DISPLAY_NETWORKS = 11;  // Maximum number of networks that can fit on screen
+
 
 // Flash storage
 typedef struct {
@@ -63,7 +66,7 @@ int kbCol = 0;
 // WiFi + MQTT
 String ssid = "";
 String password_wifi = ""; 
-const char* mqttServer = "test.mosquitto.org";
+const char* mqttServer = "broker.emqx.io";
 const int mqttPort = 1883;
 
 // Motion/Sound Detection
@@ -83,8 +86,13 @@ const unsigned long beepInterval = 1000;  // Beep every 1 second
 unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000;  // Try reconnecting MQTT every 5s
 
+unsigned long lastLedToggleTime = 0;
+const unsigned long ledBlinkInterval = 500; // LED blinks every 500ms
+
 unsigned long lastButtonDebounce = 0;
 const unsigned long debounceDelay = 200; // Debounce time for buttons
+
+const int MAX_WIFI_ATTEMPTS = 30; // Longer timeout for WiFi connection
 
 
 // Flags
@@ -95,6 +103,7 @@ bool setupMode = true;
 bool showKeyboard = false;
 bool shiftEnabled = false;
 bool useSymbolsKeyboard = false;
+bool ledState = false;
 
 void reconnect() {
   if (!mqttClient.connected()) {
@@ -134,7 +143,10 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       Serial.println("Monitoring DISABLED");
       tft.fillScreen(TFT_BLACK);
       tft.setCursor(0, 0);
-      tft.println("Monitoring: Disabled");
+      tft.print("Monitoring: ");
+      tft.setTextColor(tft.color565(96, 125, 139)); //Grey-Blue color
+      tft.print("Disabled");
+      tft.setTextColor(TFT_WHITE);
 
       // Also turn off any active alerts
       digitalWrite(LED_PIN, LOW);
@@ -178,14 +190,29 @@ void scanNetworks() {
   int totalNetworks = WiFi.scanNetworks();
   numNetworks = 0;
   
+  // Filter out duplicate SSIDs and empty names
   for (int i = 0; i < totalNetworks && numNetworks < MAX_NETWORKS; i++) {
-    if (WiFi.SSID(i).length() > 0) {
-      networkSSIDs[numNetworks] = WiFi.SSID(i);
-      networkRSSI[numNetworks] = WiFi.RSSI(i);
-      numNetworks++;
+    String currentSSID = WiFi.SSID(i);
+    if (currentSSID.length() > 0) {
+      bool isDuplicate = false;
+      for (int j = 0; j < numNetworks; j++) {
+        if (networkSSIDs[j] == currentSSID) {
+          if (WiFi.RSSI(i) > networkRSSI[j]) {
+            networkRSSI[j] = WiFi.RSSI(i);
+          }
+          isDuplicate = true;
+          break;
+        }
+      }
+      
+      if (!isDuplicate) {
+        networkSSIDs[numNetworks] = currentSSID;
+        networkRSSI[numNetworks] = WiFi.RSSI(i);
+        numNetworks++;
+      }
     }
   }
-  for (int i = 0; i < numNetworks - 1; i++) {
+    for (int i = 0; i < numNetworks - 1; i++) {
     for (int j = i + 1; j < numNetworks; j++) {
       if (networkRSSI[i] < networkRSSI[j]) {
         String tempSSID = networkSSIDs[i];
@@ -201,7 +228,6 @@ void scanNetworks() {
   }
   selectedNetwork = 0;
 }
-
 // Display the available Wifi Networks
 void drawWifiList() {
   tft.fillScreen(TFT_BLACK);
@@ -209,8 +235,15 @@ void drawWifiList() {
   tft.setTextSize(2);
   tft.println("Available WiFi Networks:");
 
-  for (int i = 0; i < numNetworks; i++) {
-    if (i == selectedNetwork) {
+  if (selectedNetwork < startDisplayIndex) {
+    startDisplayIndex = selectedNetwork;
+  } else if (selectedNetwork >= startDisplayIndex + MAX_DISPLAY_NETWORKS) {
+    startDisplayIndex = selectedNetwork - MAX_DISPLAY_NETWORKS + 1;
+  }
+  int displayNetworks = min(numNetworks - startDisplayIndex, MAX_DISPLAY_NETWORKS);
+  for (int i = 0; i < displayNetworks; i++) {
+    int networkIndex = startDisplayIndex + i;
+    if (networkIndex == selectedNetwork) {
       tft.setTextColor(TFT_BLACK, TFT_WHITE);
     } else {
       tft.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -218,10 +251,10 @@ void drawWifiList() {
 
     // Calculate signal strength indicator
     int signal = 0;
-    if (networkRSSI[i] > -50) signal = 4;
-    else if (networkRSSI[i] > -65) signal = 3;
-    else if (networkRSSI[i] > -75) signal = 2;
-    else if (networkRSSI[i] > -85) signal = 1;
+    if (networkRSSI[networkIndex] > -50) signal = 4;
+    else if (networkRSSI[networkIndex] > -65) signal = 3;
+    else if (networkRSSI[networkIndex] > -75) signal = 2;
+    else if (networkRSSI[networkIndex] > -85) signal = 1;
     
     String signalStr;
     for (int s = 0; s < signal; s++) {
@@ -229,7 +262,7 @@ void drawWifiList() {
     }
     
     // Truncate long SSIDs
-    String displaySSID = networkSSIDs[i];
+    String displaySSID = networkSSIDs[networkIndex];
     if (displaySSID.length() > 15) {
       displaySSID = displaySSID.substring(0, 12) + "...";
     }
@@ -238,6 +271,14 @@ void drawWifiList() {
       displaySSID += " ";
     }
     tft.println(displaySSID + " " + signalStr);
+  }
+    if (startDisplayIndex > 0) {
+    tft.setCursor(300, 30);
+    tft.print("^");  // Up indicator
+  }
+  if (startDisplayIndex + MAX_DISPLAY_NETWORKS < numNetworks) {
+    tft.setCursor(300, 180);
+    tft.print("v");  // Down indicator
   }
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setCursor(0, 220);
@@ -294,6 +335,39 @@ void drawKeyboard() {
     }
   }
 }
+// Project title and authors' name on bootup
+void displayTitleScreen() {
+  tft.fillScreen(TFT_BLACK);
+  
+  tft.setTextColor(TFT_WHITE);
+  tft.setTextSize(3);
+  tft.setCursor(15, 35);
+  tft.println("HOME");
+  tft.setCursor(15, 75);
+  tft.println("MONITORING");
+  tft.setCursor(15, 115);
+  tft.println("SYSTEM");
+  
+  tft.setTextSize(1);
+  tft.setCursor(10, 180);
+  tft.println("Authors:");
+  
+  tft.setCursor(15, 195);
+  tft.println("Muhammad Emad Zia");
+  tft.setCursor(15, 210);
+  tft.println("Yusuke Watanabe");
+  
+  tft.setCursor(173, 195);
+  tft.println("Wesam Al-Zoainat");
+  tft.setCursor(173, 210);
+  tft.println("Xuyi Zhou");
+  
+  tft.setCursor(15, 225);
+  tft.println("Husan Mubarik Qasim Waqar");
+  tft.setTextSize(2);
+
+  delay(4000); 
+}
 // Save the WiFi credentials
 void saveWifiConfig() {
   WiFiCredentials config;
@@ -318,21 +392,6 @@ bool loadWifiConfig() {
     Serial.print("SSID: ");
     Serial.println(ssid);
     
-    int availableNetworks = WiFi.scanNetworks();
-    bool networkFound = false;
-    
-    for (int i = 0; i < availableNetworks; i++) {
-      if (WiFi.SSID(i) == ssid && WiFi.SSID(i).length() > 0) {
-        networkFound = true;
-        break;
-      }
-    }
-    
-    if (!networkFound) {
-      Serial.println("Saved network not found in available networks");
-      return false;
-    }
-    
     return true;
   }
   return false;
@@ -345,21 +404,30 @@ void connectToWifi() {
   tft.println("Connecting to WiFi...");
   tft.println(ssid);
   
+  WiFi.disconnect();  // Disconnect from any previous connections
+  delay(1000);        // Give time to disconnect
+  
   WiFi.begin(ssid.c_str(), password_wifi.c_str());
   
   int attempts = 0;
-  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+  while (WiFi.status() != WL_CONNECTED && attempts < MAX_WIFI_ATTEMPTS) {
     delay(500);
     tft.print(".");
     Serial.print(".");
     attempts++;
   }
+  
   if (WiFi.status() == WL_CONNECTED) {
     Serial.println("\nWiFi connected!");
+    Serial.print("Connected to: ");
+    Serial.println(WiFi.SSID());
+    Serial.print("IP address: ");
+    Serial.println(WiFi.localIP());
+    
     tft.fillScreen(TFT_BLACK);
     tft.setCursor(0, 0);
     tft.printf("WiFi connected (%s)", WiFi.SSID().c_str());
-    tft.setCursor(0, 40);
+
     delay(2000);
     tft.fillScreen(TFT_BLACK);
     
@@ -369,13 +437,14 @@ void connectToWifi() {
     
     // Only save WiFi config if connection is successful
     saveWifiConfig();
-  }
-   else {
+    setupMode = false;
+    wifiConfigured = true;
+  } else {
     Serial.println("\nWiFi connection failed");
     tft.fillScreen(TFT_BLACK);
     tft.setCursor(0, 0);
     tft.println("WiFi connection failed");
-    tft.println("Incorrect password");
+    tft.println("Enter password again");
     tft.println("\nPress any button to retry");
     
     // Wait for button press
@@ -426,30 +495,57 @@ void setup() {
   tft.setRotation(3);
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_WHITE);
-  tft.setTextSize(2);
-  tft.setCursor(0, 0);
-  tft.println("Initializing...");
-  delay(2000);
+  displayTitleScreen();
 
   // Check for saved WiFi credentials
   if (loadWifiConfig()) {
     tft.fillScreen(TFT_BLACK);
     tft.setCursor(0, 0);
-    tft.println("Found saved network:");
-    tft.println(ssid);
-    tft.println("\nPress Right btn to connect");
-    tft.println("Press Left btn for new setup");
+    tft.println("Checking for saved network...");
     
-    while (true) {
-      if (digitalRead(BUTTON_A) == LOW) {
-        wifiConfigured = true;
-        setupMode = false;
+    int availableNetworks = WiFi.scanNetworks();
+    bool networkFound = false;
+    
+    for (int i = 0; i < availableNetworks; i++) {
+      if (WiFi.SSID(i) == ssid) {
+        networkFound = true;
         break;
       }
-      if (digitalRead(BUTTON_C) == LOW) {
-        break;
+    }
+    
+    if (networkFound) {
+      // Only show the "Found saved network" message if it is actually available
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("Found saved network:");
+      tft.println(ssid);
+      tft.println("\nPress left btn to connect");
+      tft.println("Press right btn for new setup");
+      
+      while (true) {
+        if (digitalRead(BUTTON_A) == LOW) {
+          wifiConfigured = true;
+          setupMode = false;
+          connectToWifi();
+          break;
+        }
+        if (digitalRead(BUTTON_C) == LOW) {
+          scanNetworks();
+          drawWifiList();
+          break;
+        }
+        delay(100);
       }
-      delay(100);
+    } else {
+      // If saved network is not available, inform the user and go to network selection
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("Saved network not found:");
+      tft.println(ssid);
+      tft.println("\nSelect a new network...");
+      delay(2000);
+      scanNetworks();
+      drawWifiList();
     }
   } else {
     scanNetworks();
@@ -582,6 +678,9 @@ void loop() {
             connectToWifi();
           } else if (key == '^') {
             shiftEnabled = !shiftEnabled;
+            drawKeyboard();
+            lastButtonDebounce = currentMillis;
+            return;
           } else {
             if (shiftEnabled && key >= 'a' && key <= 'z') {
               key = key - 32; // Convert to uppercase
@@ -606,7 +705,20 @@ void loop() {
     }
     return; 
   }
-  
+  // Attempt to reconnect WiFi if previously connected and is disconnected now
+  if (WiFi.status() != WL_CONNECTED && wifiConfigured) {
+    if (currentMillis - lastReconnectAttempt > reconnectInterval * 5) { // Use longer interval for WiFi
+      lastReconnectAttempt = currentMillis;
+      Serial.println("WiFi disconnected. Attempting to reconnect...");
+      
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(0, 0);
+      tft.println("WiFi disconnected!");
+      tft.println("Reconnecting...");
+      
+      connectToWifi();
+    }
+  }
   // Maintain MQTT connection
   if (!mqttClient.connected()) {
     if (currentMillis - lastReconnectAttempt > reconnectInterval) {
@@ -616,7 +728,6 @@ void loop() {
   } else {
     mqttClient.loop();
   }
-
 
   // Only proceed if monitoring is enabled
 
@@ -635,22 +746,38 @@ void loop() {
       // Monitoring status and sensors data
       tft.fillScreen(TFT_BLACK); 
       tft.setCursor(0, 0);
-      const char* monitoringLabel = "Enabled";
+      tft.setTextColor(TFT_WHITE);
+      tft.print("Monitoring: ");
+      // Set appropriate color based on state
       if (motion || sound) {
-        monitoringLabel = "On Hold";
+        tft.setTextColor(TFT_YELLOW);
+        tft.println("On Hold");
+      } 
+      else {
+        tft.setTextColor(TFT_GREEN);
+        tft.println("Enabled");
       }
-      tft.printf("Monitoring: %s\n", monitoringLabel);
+
+      tft.setTextColor(TFT_WHITE);
       tft.printf("Dist: %ld cm\n", distance);
       tft.printf("Loud: %d\n", loudness);
-
-      if (motion && sound) {
+      
+      if (motion && sound){
+        tft.setTextColor(TFT_RED);
         tft.println("ALERT: Motion+Sound");
-      } else if (motion) {
-        tft.println("ALERT: Motion");
-      } else if (sound) {
-        tft.println("ALERT: Sound");
+        tft.setTextColor(TFT_WHITE);
       }
-
+      else if (motion){
+        tft.setTextColor(TFT_RED);
+        tft.println("ALERT: Motion");
+        tft.setTextColor(TFT_WHITE);
+      }
+      else if (sound){
+        tft.setTextColor(TFT_RED);
+        tft.println("ALERT: Sound");
+        tft.setTextColor(TFT_WHITE);
+      }
+  
       Serial.print("Distance: ");
       Serial.print(distance);
       Serial.print(" cm | Loudness: ");
@@ -666,8 +793,6 @@ void loop() {
         else if (motion) Serial.println("MOTION");
         else Serial.println("SOUND");
 
-        // Turn on LED and send alert
-        digitalWrite(LED_PIN, HIGH);
         if (!awaitingAcknowledgment) {
           awaitingAcknowledgment = true;
           tone(SPEAKER_PIN, 1000, 300);
@@ -691,6 +816,12 @@ void loop() {
     tone(SPEAKER_PIN, 1000, 300);
     lastBeepTime = currentMillis;
   }
+  // If awaiting acknowledgment, blink LED
+  if (awaitingAcknowledgment && (currentMillis - lastLedToggleTime >= ledBlinkInterval)) {
+    lastLedToggleTime = currentMillis;
+    ledState = !ledState;  // Toggle LED state
+    digitalWrite(LED_PIN, ledState ? HIGH : LOW);
+    }
     // If configuration button is pressed during normal operation
   if (digitalRead(BUTTON_C) == LOW && (currentMillis - lastButtonDebounce > debounceDelay)) {
     setupMode = true;
