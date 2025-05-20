@@ -420,9 +420,9 @@ void displayLogo(int x, int y) {
 // Project title and authors' name on bootup
 void displayTitleScreen() {
   tft.fillScreen(TFT_BLACK);
-  
   tft.setTextColor(TFT_WHITE);
   tft.setTextSize(3);
+  displayLogo(200, 5); 
   tft.setCursor(15, 35);
   tft.println("HOME");
   tft.setCursor(15, 75);
