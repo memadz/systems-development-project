@@ -4,6 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const fs = require('fs');
 const bcrypt = require('bcrypt');
+const mqtt = require('mqtt'); // MQTT support
 
 dotenv.config();
 
@@ -35,12 +36,50 @@ function saveUsers(users) {
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
+    user: EMAIL_USER,
+    pass: EMAIL_PASS
   }
 });
 
-// User Registration Endpoint
+// MQTT Client
+const mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+
+mqttClient.on('connect', () => {
+  console.log('Backend connected to MQTT');
+  mqttClient.subscribe('home/alerts');
+});
+
+mqttClient.on('message', (topic, message) => {
+  if (topic === 'home/alerts') {
+    try {
+      const alert = JSON.parse(message.toString());
+      const users = loadUsers();
+
+      for (const [username, user] of Object.entries(users)) {
+        if (user.email && user.emailAlertsEnabled) {
+          const mailOptions = {
+            from: EMAIL_USER,
+            to: user.email,
+            subject: `Home Alert: ${alert.type.toUpperCase()}`,
+            text: `An alert of type "${alert.type}" was detected at ${new Date().toLocaleString()}.`
+          };
+
+          transporter.sendMail(mailOptions, (err, info) => {
+            if (err) {
+              console.error(`Error sending email to ${user.email}:`, err);
+            } else {
+              console.log(`Alert email sent to ${user.email}:`, info.response);
+            }
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Invalid MQTT alert message:', err);
+    }
+  }
+});
+
+// User Registration
 app.post('/register', async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) return res.status(400).send('Username and password are required.');
@@ -55,7 +94,7 @@ app.post('/register', async (req, res) => {
   res.send('User registered successfully.');
 });
 
-// User Login Endpoint
+// User Login
 app.post('/login', async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) return res.status(400).send('Username and password are required.');
@@ -70,21 +109,32 @@ app.post('/login', async (req, res) => {
   res.send('Login successful.');
 });
 
-// Alert Email Endpoint
-app.post('/send-alert', (req, res) => {
-  const { to, subject, text } = req.body;
+// Save user email
+app.post('/save-email', (req, res) => {
+  const { username, email } = req.body;
+  if (!username || !email) return res.status(400).send('Username and email are required.');
 
-  const mailOptions = {
-    from: process.env.EMAIL_USER,
-    to,
-    subject,
-    text
-  };
+  const users = loadUsers();
+  const user = users[username];
+  if (!user) return res.status(404).send('User not found.');
 
-  transporter.sendMail(mailOptions, (err, info) => {
-    if (err) return res.status(500).send(err.toString());
-    res.send('Email sent: ' + info.response);
-  });
+  user.email = email;
+  saveUsers(users);
+  res.send('Email saved successfully.');
+});
+
+// Save email alert setting
+app.post('/set-email-alerts', (req, res) => {
+  const { username, enabled } = req.body;
+  if (!username || typeof enabled !== 'boolean') return res.status(400).send('Invalid input.');
+
+  const users = loadUsers();
+  const user = users[username];
+  if (!user) return res.status(404).send('User not found.');
+
+  user.emailAlertsEnabled = enabled;
+  saveUsers(users);
+  res.send('Email alert setting updated.');
 });
 
 app.get('/', (req, res) => {
@@ -92,4 +142,16 @@ app.get('/', (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+
+app.post('/get-email', (req, res) => {
+  const { username } = req.body;
+  if (!username) return res.status(400).send('Username is required.');
+
+  const users = loadUsers();
+  const user = users[username];
+  if (!user) return res.status(404).send('User not found.');
+
+  res.json({ email: user.email || '', emailAlertsEnabled: !!user.emailAlertsEnabled });
+});
+
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
