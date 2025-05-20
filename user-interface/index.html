@@ -107,9 +107,6 @@
 <body>
   <div class="overlay"></div>
   <div id="app">
-    <div class="intrusion-popup" v-if="currentIntrusion">
-      🚨 Intrusion Detected! 🚨<br />
-    </div>
     <div class="card" v-if="!authenticated">
       <h2>{{ showLogin ? 'Login' : 'Register' }}</h2>
       
