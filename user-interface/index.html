@@ -304,6 +304,11 @@
               }
             }
           });
+
+          this.client.on('message', (topic, message) => {
+            const payload = JSON.parse(message.toString());
+
+          });
         },
         toggleMonitoring() {
           this.monitoringEnabled = !this.monitoringEnabled;
