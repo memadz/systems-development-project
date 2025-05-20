@@ -3,8 +3,17 @@
 ## Name
 Home Monitoring System
 
-## Description
-The home monitoring system is a lightweight, modular solution designed to detect intrusions using motion and sound sensors. It is intended for small indoor spaces such as rooms or small offices and provides real-time alerts to users via a web-based interface.
+## Purpose and Benefits
+
+The home monitoring system is a lightweight, modular solution designed to detect intrusions using motion and sound sensors. It is intended for small indoor spaces such as apartment rooms or small offices and provides real-time alerts to users via a web-based interface. Our solution offers:
+
+- **Immediate threat detection** through integrated motion and sound sensors.
+- **Real-time alerts** delivered to your device via a web interface.
+- **Easy installation** with minimal technical knowledge required.
+- **Robust Security** with encreptred authorization.
+- **Low-cost security** compared to professional monitoring services.
+
+This system provides peace of mind when you're away from home, protecting your space from unauthorized entry while giving you immediate notifications of any suspicious activity.
 
 ## Installation
 Install following libraries,  <rpcWiFi.h> ,<PubSubClient.h> ,<ArduinoJson.h>,<Ultrasonic.h>, <TFT_eSPI.h>, <FlashStorage_SAMD.h>.
