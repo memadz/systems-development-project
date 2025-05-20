@@ -175,6 +175,7 @@
 
   <script>
     const { createApp } = Vue;
+    const API_BASE = 'https://server-bxaj.onrender.com';
 
     createApp({
       data() {
@@ -196,7 +197,7 @@
       methods: {
         async login() {
           try {
-            const res = await fetch('http://localhost:3000/login', {
+            const res = await fetch(`${API_BASE}/login`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ username: this.regUsername, password: this.regPassword })
@@ -207,7 +208,7 @@
               this.authenticated = true;
 
               // Fetch saved email and alert setting after login
-              const emailRes = await fetch('http://localhost:3000/get-email', {
+              const emailRes = await fetch(`${API_BASE}/get-email`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: this.regUsername })
@@ -226,7 +227,7 @@
         },
         async register() {
           try {
-            const res = await fetch('http://localhost:3000/register', {
+            const res = await fetch(`${API_BASE}/register`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ username: this.regUsername, password: this.regPassword })
@@ -241,7 +242,7 @@
           this.email = this.emailInput;
 
           // Send email to the backend
-          fetch('http://localhost:3000/save-email', {
+          fetch(`${API_BASE}/save-email`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -258,7 +259,7 @@
           });
         },
         saveEmailAlertSetting() {
-          fetch('http://localhost:3000/set-email-alerts', {
+          fetch(`${API_BASE}/set-email-alerts`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
