@@ -1,5 +1,6 @@
 stages:
   - test
+  - deploy
 
 # HTML Lint using htmlhint
 html-lint:
@@ -87,3 +88,29 @@ test_server:
       curl --fail -X POST http://localhost:3000/login 
       -H "Content-Type: application/json" 
       -d '{"username":"wronguser","password":"wrongpass"}' || true
+
+# Push GitLab to GitHub before deploying
+deploy_push_github:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git openssh
+    - mkdir -p ~/.ssh
+    - echo "$GIT_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan github.com >> ~/.ssh/known_hosts
+    - git config --global user.name "gitlab-ci"
+    - git config --global user.email "ci@gitlab"
+  script:
+    - git remote add github git@github.com:wesam118/system-development.git
+    - git push --mirror github
+
+# Trigger Render Deployment via Deploy Hook
+deploy_to_render:
+  stage: deploy
+  image: curlimages/curl:latest
+  script:
+    - echo "Triggering deploy on Render..."
+    - curl -X POST "$RENDER_DEPLOY_HOOK"
+  needs:
+    - deploy_push_github
