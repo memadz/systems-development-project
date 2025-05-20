@@ -307,7 +307,12 @@
 
           this.client.on('message', (topic, message) => {
             const payload = JSON.parse(message.toString());
-
+            
+            if (payload.type === 'intrusion') {
+              const timestamp = new Date().toLocaleString();
+              this.alerts.unshift({ timestamp, type: payload.type });
+              this.currentIntrusion = payload;
+            }
           });
         },
         toggleMonitoring() {
