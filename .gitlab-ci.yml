@@ -128,11 +128,11 @@ deploy_push_github:
     - git push github --tags
 
 # Trigger Render Deployment via Deploy Hook
-deploy_to_render:
+deploy_server_to_render:
   stage: deploy
   image: curlimages/curl:latest
   script:
     - echo "Triggering deploy on Render..."
-    - curl -X POST "$RENDER_DEPLOY_HOOK"
+    - curl -X POST "$RENDER_SERVER_DEPLOY_HOOK"
   needs:
     - deploy_push_github
