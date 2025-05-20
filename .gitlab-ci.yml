@@ -95,37 +95,29 @@ deploy_push_github:
   variables:
     GIT_STRATEGY: clone
   before_script:
-    # Set up SSH
+    # Set up SSH directory
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    
-    # Add SSH key with proper formatting
+
+    # Write the private key exactly as stored (multi-line) into id_ed25519
     - |
-      echo "-----BEGIN OPENSSH PRIVATE KEY-----" > ~/.ssh/id_ed25519
-      echo "$GIT_SSH_PRIVATE_KEY" | tr ' ' '\n' >> ~/.ssh/id_ed25519
-      echo "-----END OPENSSH PRIVATE KEY-----" >> ~/.ssh/id_ed25519
-    
-    # Set proper permissions
+      printf '%s\n' "$GIT_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
-    
-    # Debug key format (safely)
-    - head -n 1 ~/.ssh/id_ed25519
-    - wc -l ~/.ssh/id_ed25519
-    
-    # Start SSH agent
-    - eval $(ssh-agent -s)
-    - ssh-add -v ~/.ssh/id_ed25519
-    
-    # Add GitHub to known hosts
+
+    # Start SSH agent and add key
+    - eval "$(ssh-agent -s)"
+    - ssh-add ~/.ssh/id_ed25519
+
+    # Trust GitHub’s host key
     - ssh-keyscan -H github.com >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
-    
+
     # Configure Git
     - git config --global user.name "gitlab-ci"
     - git config --global user.email "ci@gitlab"
   script:
     # Ensure we have the repository
-    - git fetch origin || git fetch --unshallow origin
+    - git fetch --unshallow origin || git fetch origin
     - git checkout $CI_COMMIT_SHA
     
     # Add GitHub remote and push
