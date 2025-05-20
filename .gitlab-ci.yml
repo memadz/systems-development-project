@@ -92,15 +92,35 @@ test_server:
 # Push GitLab to GitHub before deploying
 deploy_push_github:
   stage: deploy
+  variables:
+    GIT_STRATEGY: clone
   before_script:
+    # Set up SSH
     - mkdir -p ~/.ssh
-    - echo "$GIT_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 700 ~/.ssh
+    # Add SSH key with proper formatting
+    - |
+      echo "$GIT_SSH_PRIVATE_KEY" | while read line; do
+        echo "$line" >> ~/.ssh/id_ed25519
+      done
     - chmod 600 ~/.ssh/id_ed25519
-    - ssh-keyscan github.com >> ~/.ssh/known_hosts
+    # Start SSH agent
+    - eval $(ssh-agent -s)
+    - ssh-add ~/.ssh/id_ed25519
+    # Add GitHub to known hosts
+    - ssh-keyscan -H github.com >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+    # Configure Git
     - git config --global user.name "gitlab-ci"
     - git config --global user.email "ci@gitlab"
   script:
-    - git remote add github git@github.com:wesam118/system-development.git || true
+    # Ensure we have all branches and tags
+    - git fetch origin --prune --unshallow || git fetch origin
+    - git fetch origin '+refs/heads/*:refs/heads/*' || true
+    - git fetch origin '+refs/tags/*:refs/tags/*' || true
+
+    # Add GitHub remote and push
+    - git remote add github git@github.com:wesam118/system-development.git || git remote set-url github git@github.com:wesam118/system-development.git
     - git push --mirror github
 
 # Trigger Render Deployment via Deploy Hook
