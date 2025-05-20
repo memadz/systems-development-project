@@ -21,6 +21,8 @@
 #define ULTRASONIC_PIN 2
 #define MAX_NETWORKS 20
 #define CONFIG_FILE 0 
+#define LOGO_WIDTH 100
+#define LOGO_HEIGHT 100
 
 TFT_eSPI tft;
 Ultrasonic ultrasonic(ULTRASONIC_PIN);
