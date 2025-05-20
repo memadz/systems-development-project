@@ -98,27 +98,36 @@ deploy_push_github:
     # Set up SSH
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    
     # Add SSH key with proper formatting
     - |
-      echo "$GIT_SSH_PRIVATE_KEY" | while read line; do
-        echo "$line" >> ~/.ssh/id_ed25519
-      done
+      echo "-----BEGIN OPENSSH PRIVATE KEY-----" > ~/.ssh/id_ed25519
+      echo "$GIT_SSH_PRIVATE_KEY" | tr ' ' '\n' >> ~/.ssh/id_ed25519
+      echo "-----END OPENSSH PRIVATE KEY-----" >> ~/.ssh/id_ed25519
+    
+    # Set proper permissions
     - chmod 600 ~/.ssh/id_ed25519
+    
+    # Debug key format (safely)
+    - head -n 1 ~/.ssh/id_ed25519
+    - wc -l ~/.ssh/id_ed25519
+    
     # Start SSH agent
     - eval $(ssh-agent -s)
-    - ssh-add ~/.ssh/id_ed25519
+    - ssh-add -v ~/.ssh/id_ed25519
+    
     # Add GitHub to known hosts
     - ssh-keyscan -H github.com >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
+    
     # Configure Git
     - git config --global user.name "gitlab-ci"
     - git config --global user.email "ci@gitlab"
   script:
-    # Ensure we have all branches and tags
-    - git fetch origin --prune --unshallow || git fetch origin
-    - git fetch origin '+refs/heads/*:refs/heads/*' || true
-    - git fetch origin '+refs/tags/*:refs/tags/*' || true
-
+    # Ensure we have the repository
+    - git fetch origin || git fetch --unshallow origin
+    - git checkout $CI_COMMIT_SHA
+    
     # Add GitHub remote and push
     - git remote add github git@github.com:wesam118/system-development.git || git remote set-url github git@github.com:wesam118/system-development.git
     - git push --mirror github
