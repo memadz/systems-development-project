@@ -92,9 +92,7 @@ test_server:
 # Push GitLab to GitHub before deploying
 deploy_push_github:
   stage: deploy
-  image: alpine:latest
   before_script:
-    - apk add --no-cache git openssh
     - mkdir -p ~/.ssh
     - echo "$GIT_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
@@ -102,7 +100,7 @@ deploy_push_github:
     - git config --global user.name "gitlab-ci"
     - git config --global user.email "ci@gitlab"
   script:
-    - git remote add github git@github.com:wesam118/system-development.git
+    - git remote add github git@github.com:wesam118/system-development.git || true
     - git push --mirror github
 
 # Trigger Render Deployment via Deploy Hook
