@@ -140,6 +140,9 @@
     <button @click="toggleMonitoring">
       {{ monitoringEnabled ? 'Disable Monitoring' : 'Enable Monitoring' }}
     </button>
+    <div v-if="currentIntrusion" class="intrusion-popup">
+       INTRUSION DETECTED at {{ currentIntrusion.timestamp }} 
+    </div>
   </div>
   <div class="card">
     <!-- Email Input -->
