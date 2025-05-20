@@ -136,3 +136,12 @@ deploy_to_render:
     - curl -X POST "$RENDER_DEPLOY_HOOK"
   needs:
     - deploy_push_github
+
+deploy_ui_to_render:
+  stage: deploy
+  image: curlimages/curl:latest
+  script:
+    - echo "Triggering UI deploy on Render..."
+    - curl -X POST "$RENDER_UI_DEPLOY_HOOK"
+  needs:
+    - deploy_push_github
