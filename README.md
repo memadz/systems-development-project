@@ -5,12 +5,12 @@ Home Monitoring System
 
 ## Purpose and Benefits
 
-The home monitoring system is a lightweight, modular solution designed to detect intrusions using motion and sound sensors. It is intended for small indoor spaces such as apartment rooms or small offices and provides real-time alerts to users via a web-based interface. Our solution offers:
+The home monitoring system is a lightweight, modular solution designed to detect intrusions using motion and sound sensors. It is intended for small indoor spaces such as apartment rooms or small offices and provides real-time alerts to users via a web-based interface. 
 
-- **Immediate threat detection** through integrated motion and sound sensors.
+Our system offers:
 - **Real-time alerts** delivered to your device via a web interface.
 - **Easy installation** with minimal technical knowledge required.
-- **Low-cost security** compared to professional monitoring services.
+- **Low-cost security** compared to subscribing to professional monitoring services.
 
 This system provides peace of mind when you're away from home, monitoring your space from unauthorized entry while giving you immediate notifications of any suspicious activity.
 
