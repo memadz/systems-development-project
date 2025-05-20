@@ -126,6 +126,8 @@ deploy_push_github:
     # Push all branches and tags without deleting anything
     - git push github --all
     - git push github --tags
+  only:
+    - main
 
 # Trigger Render Deployment via Deploy Hook
 deploy_server_to_render:
@@ -136,6 +138,8 @@ deploy_server_to_render:
     - curl -X POST "$RENDER_SERVER_DEPLOY_HOOK"
   needs:
     - deploy_push_github
+  only:
+    - main
 
 deploy_ui_to_render:
   stage: deploy
@@ -145,3 +149,5 @@ deploy_ui_to_render:
     - curl -X POST "$RENDER_UI_DEPLOY_HOOK"
   needs:
     - deploy_push_github
+  only:
+    - main
