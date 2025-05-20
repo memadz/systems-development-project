@@ -10,10 +10,9 @@ The home monitoring system is a lightweight, modular solution designed to detect
 - **Immediate threat detection** through integrated motion and sound sensors.
 - **Real-time alerts** delivered to your device via a web interface.
 - **Easy installation** with minimal technical knowledge required.
-- **Robust Security** with encreptred authorization.
 - **Low-cost security** compared to professional monitoring services.
 
-This system provides peace of mind when you're away from home, protecting your space from unauthorized entry while giving you immediate notifications of any suspicious activity.
+This system provides peace of mind when you're away from home, monitoring your space from unauthorized entry while giving you immediate notifications of any suspicious activity.
 
 ## Installation
 Install following libraries,  <rpcWiFi.h> ,<PubSubClient.h> ,<ArduinoJson.h>,<Ultrasonic.h>, <TFT_eSPI.h>, <FlashStorage_SAMD.h>.
