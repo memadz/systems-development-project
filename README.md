@@ -14,9 +14,17 @@ Our system offers:
 
 This system keeps an eye on your home while you're away, alerting you instantly if any unusual activity or unauthorized entry is detected.
 
-## Installation
+## Developer's guide
+This system consists of  three-tier subsystem. Two of them are software components (UI and Server) and one is hardware component (Seeedo Wio Terminal and other sensors).
+
+- **Installation**
+Install Arduino legacy IDE.
 Install following libraries,  <rpcWiFi.h> ,<PubSubClient.h> ,<ArduinoJson.h>,<Ultrasonic.h>, <TFT_eSPI.h>, <FlashStorage_SAMD.h>.
-Run wioterminal.ino and connect all the sensors below.
+Charge the Wio Terminal Accessories, it needs to be charged once in a while.
+Connect all the sensors and actuators below using grove cables to the Wio Terminal Accessories. 
+Then connect Wio Terminal Accessories to Wio Terminal. Connect the Wio Terminal to your pc with USB-C cable and upload 'wio-terminal-system.ino' via Arduino legacy IDE.
+Click on this link https://system-development-e5ex.onrender.com/. Then you get to interact with the User Interface.
+It can take 30 to 50 seconds to cold start and process the request.
 
  Ports (Wio Terminal)
 
