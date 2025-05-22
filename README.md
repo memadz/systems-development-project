@@ -63,15 +63,15 @@ v1.0 is released 4/28/2025
 v2.0 is going to be realeased 23/05/2025
 
 ## Main Contributions per member
-Wesam Al-Zoainat: Worked on the core motion detection, the fundamentals of the UI, the entirity of the server, communications using MQTT broker, deployment thoughr Pipeliine. Helped with documentation and listing issues and requirements.
+- **Wesam Al-Zoainat**: Worked on the core motion detection, the fundamentals of the UI, the entirity of the server, communications using MQTT broker, deployment thoughr Pipeliine. Helped with documentation and listing issues and requirements.
 
-Xuyi Zhou: Worked on Enhancemenet of the UI. Sound detection. Demo video editing. Changes to the README file. Wrote User stories.
+- **Xuyi Zhou**: Worked on Enhancemenet of the UI. Sound detection. Demo video editing. Changes to the README file. Wrote User stories.
 
-Yusuke Watanabe: Came up with the idea of developing the home monitoring system. Updated the wiki by adding relevant requirements and create issues,including the diagram. Updated Trelloboard. Worked on adding monitoring state switch logic, showing the real-time alert on UI, using localhost (which we did not include for the final product). 
+- **Yusuke Watanabe**: Came up with the idea of developing the home monitoring system. Updated the wiki by adding relevant requirements and create issues,including the diagram. Updated Trelloboard. Worked on adding monitoring state switch logic, showing the real-time alert on UI, using localhost (which we did not include for the final product). 
 
-Muhammad Emad Zia: Wifi configuration, sensors data and alerts type on wio terminal screen, fixed LED to blink.Upadted the wiki by adding relevant requirements and create issues, including the diagram. Kept README updated. 
+- **Muhammad Emad Zia**: Wifi configuration, sensors data and alerts type on wio terminal screen, fixed LED to blink.Upadated the wiki by adding relevant requirements and create issues, including the diagram. Kept 'README' updated. 
 
-Husan Mubarik Qasim Waqar, Dropped out.
+- **Husan Mubarik Qasim Waqar**: Dropped out.
 
 
 ## Authors and acknowledgment
