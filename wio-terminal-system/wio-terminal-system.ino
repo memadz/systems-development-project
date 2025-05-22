@@ -601,8 +601,8 @@ void setup() {
       tft.setCursor(0, 0);
       tft.println("Found saved network:");
       tft.println(ssid);
-      tft.println("\nPress left btn to connect");
-      tft.println("Press right btn for new setup");
+      tft.println("\nPress right btn to connect");
+      tft.println("Press left btn for new setup");
       
       while (true) {
         if (digitalRead(BUTTON_A) == LOW) {
