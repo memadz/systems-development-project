@@ -57,6 +57,9 @@ and commenting `//#include <User_Setups/Setup666_XIAO_ILI9341.h>` in Documents/A
 ## Usage
 This system makes you set a simple alarm before you leave a place that you want to monitor. As soon as the system detects unexpected sound or motion in the closed space, the speaker of the system should make sound and the lights start blinking. In addition to that, the system sends signal and the user can recieve the alert on its webapp within 2 seconds of detection.
 
+## Video Demo
+https://youtu.be/Wgh4aGVgn90
+
 ## User Manual
 Turn on the Wio Terminal, follow the instruction on the screen and select a Wifi network you want to use and push in the joystick to continue. You can input the password using joystick.Once the Wifi is configured, the sensors are ready to operate.
 
