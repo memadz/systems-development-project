@@ -57,6 +57,15 @@ and commenting `//#include <User_Setups/Setup666_XIAO_ILI9341.h>` in Documents/A
 ## Usage
 This system makes you set a simple alarm before you leave a place that you want to monitor. As soon as the system detects unexpected sound or motion in the closed space, the speaker of the system should make sound and the lights start blinking. In addition to that, the system sends signal and the user can recieve the alert on its webapp within 2 seconds of detection.
 
+## User Manual
+Turn on the Wio Terminal, follow the instruction on the screen and select a Wifi network you want to use and push in the joystick to continue. You can input the password using joystick.Once the Wifi is configured, the sensors are ready to operate.
+
+Click on this link https://system-development-e5ex.onrender.com/ . Set the email address if you wish to receive alerting emails. You can enable/disable the email alerts by clocking on such a check box on the Web App.
+
+You will see real time alert once the intrusion is detected. And you can stop the alert by pressing "Acknowledge alert". You can turn off the sensors by clicking on "Disable Monitoring" and also turn on the sensors by clicking on "Enable Monitoring" button.
+
+
+
 ## Support
 
 Developers' contact
@@ -68,7 +77,7 @@ Husan Mubarik Qasim Waqar, gusqashu@student.gu.se
 
 ## Roadmap
 v1.0 is released 4/28/2025
-v2.0 is going to be realeased 23/05/2025
+v2.0 is realeased 23/05/2025
 
 ## Main Contributions per member
 - **Wesam Al-Zoainat**: Worked on the core motion detection, the fundamentals of the UI, the entirity of the server, communications using MQTT broker, deployment thoughr Pipeliine. Helped with documentation and listing issues and requirements.
