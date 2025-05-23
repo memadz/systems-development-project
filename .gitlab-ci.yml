@@ -126,6 +126,8 @@ deploy_push_github:
     # Push all branches and tags without deleting anything
     - git push --force --all github
     - git push --force --tags github
+  only:
+    - main  
 
 # Trigger Render Deployment via Deploy Hook
 deploy_server_to_render:
