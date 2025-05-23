@@ -29,7 +29,7 @@ js-lint:
     - npx eslint index.js
 
 # Arduino Compile using CLI manually installed
-arduino-lint:
+arduino-compile:
   stage: test
   image: debian:bullseye-slim
   tags:
