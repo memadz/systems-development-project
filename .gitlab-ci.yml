@@ -124,8 +124,8 @@ deploy_push_github:
     - git remote add github git@github.com:wesam118/system-development.git || git remote set-url github git@github.com:wesam118/system-development.git
     
     # Push all branches and tags without deleting anything
-    - git push github --all
     - git push --force --all github
+    - git push --force --tags github
 
 # Trigger Render Deployment via Deploy Hook
 deploy_server_to_render:
